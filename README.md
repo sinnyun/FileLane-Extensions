@@ -1,0 +1,59 @@
+# FileLane Extensions
+
+本仓库独立于 FileLane 主程序。每个扩展是可单独开发、构建、打包和版本发布的原生 Windows x64 EXE；**不在主程序里写文件格式特判，也不依赖主程序重新编译**。
+
+## 当前两个可直接安装的扩展
+
+| 扩展（稳定 ID） | 文件格式 | 能力 |
+| --- | --- | --- |
+| SVG 矢量渲染（io.filelane.extensions.svg） | .svg | 真实矢量缩略图、PNG 预览；透明背景 |
+| Netpbm 位图预览（io.filelane.extensions.pnm） | .pbm/.pgm/.ppm/.pnm/.pam | 真实像素缩略图、PNG 预览 |
+
+SVG 为自包含 UTF-8 静态矢量，暂不支持 SVGZ、嵌入位图或外部资源；Netpbm 支持 P1–P7。各目录内有可用于 FileLane 浏览器验收的原创样例。
+
+## 本地使用 / 重新开发
+
+要求 Windows x64、Visual Studio C++ Build Tools（MSVC）、Python 3.12（标准库）、Rust 由 rust-toolchain.toml 固定。首次在线缓存依赖，之后可以离线编译；实际终端进入本仓库目录：
+
+```powershell
+.\build.bat
+.\build.bat build svg-renderer --offline --catalog
+.\build.bat build pnm-renderer --offline --catalog
+python scripts/check_packages.py
+```
+
+打包到 `dist/<扩展目录>/<id>-<version>-windows-x86_64.zip`（同一扩展多个独立版本可以共存），同目录附带 ZIP 的 SHA256、发布索引条目和依赖许可证声明，`catalog.json` 记录当前最新每个 ID、版本、Windows 架构、字节数、URL、SHA256。首次本地构建时 URL 为本仓库相对路径。切换到远程发布后，CI 更新对应条目为实际 GitHub Release 资产 URL。
+
+进入 FileLane 设置中的功能扩展管理，从 ZIP 安装，再用扩展对应的样例文件验证实际缩略图和预览。**不要解压后随意运行来历不明的 EXE，也不要安装不可信 ZIP**：worker 是在当前用户权限下运行的独立程序，不等于完全安全沙箱。安装、卸载及权限边界由主程序管理。包 SHA256 可以使用 `Get-FileHash -Algorithm SHA256` 与索引核对。
+
+## 目录与扩展规范
+
+```text
+extensions/<slug>/
+  manifest.json
+  Cargo.toml
+  Cargo.lock
+  src/main.rs
+  sample.*
+  README.md
+sdk/rust/               # 共享协议 SDK；无主程序源码依赖
+scripts/extensions.py   # 独立构建、catalog 与变更矩阵
+scripts/check_packages.py # 真 ZIP、真原生 worker、真 PNG
+catalog.json
+.github/workflows/extensions.yml
+dist/                    # 本地生成的 ZIP 和摘要（不提交二进制）
+```
+
+新增扩展：复制一个示例目录作为起点，分配新的稳定反域名 ID，独立 version，包执行文件命名不同也可以；将真实处理函数接入 SDK。完整协议见 [SDK 文档](sdk/README.md)。只提交源文件、锁定文件、manifest；ZIP 作为独立发布产物。
+
+## 只构建变化的扩展 / 独立版本发布
+
+GitHub Actions 检查提交的实际目录差异。仅变更 `extensions/xxx/` 时只构建这一个扩展；共享 SDK/构建脚本或工具链变化才重新验证全部相关扩展。不同扩展的版本号和 tag 相互独立，示例：`svg-renderer-v1.0.0`、`pnm-renderer-v1.1.0`。
+
+- 合并到 main 后，变更扩展会单独编译、验证、打包。只有独立版本提升（或初次发布）才尝试新建对应 Release。
+- 同版本源改动可以验证但不会覆盖历史发布；希望用户获取改动时，增加扩展自己的 `manifest.json` 和 `Cargo.toml` 版本号，更新 Cargo.lock 后再提交。
+- GitHub Actions 的手动运行允许指定某一扩展目录验证、重试发布；不会覆盖不同内容的已发布同名版本。若官方 Release 已存在，只有相同 SHA256 才视为重试成功。
+- 发布成功再合并对应条目到 catalog；另一个扩展的版本/URL/摘要不受影响。删除扩展时有意保留历史发布；如不再推荐安装，明确从 catalog 移除条目。
+- PR 只构建和检查。不执行发布或更新主分支。
+
+本仓库目前仅为本地仓库；没有配置/创建/推送远程，GitHub Actions 尚未实际联网运行。源代码及 ZIP 可在本地使用完成 FileLane 的独立安装和更新。

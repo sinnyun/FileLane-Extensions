@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.svg",
+  "name": "SVG 矢量渲染",
+  "version": "1.0.0",
+  "description": "将静态、自包含 SVG 矢量文件渲染为真实 PNG 缩略图与预览，保持透明背景。",
+  "worker": {
+    "entry": "bin/worker.exe"
+  },
+  "capabilities": [
+    {
+      "kind": "thumbnail",
+      "extensions": [
+        "svg"
+      ]
+    },
+    {
+      "kind": "preview",
+      "extensions": [
+        "svg"
+      ]
+    }
+  ]
+}

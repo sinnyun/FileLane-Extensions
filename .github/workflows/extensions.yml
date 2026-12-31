@@ -1,0 +1,153 @@
+name: Build and release changed FileLane extensions
+on:
+  push:
+    branches: [main]
+    paths: ['extensions/**', 'sdk/**', 'scripts/**', 'rust-toolchain.toml', '.github/workflows/extensions.yml']
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Rebuild and retry publishing only this extension directory (blank = all)
+        type: string
+        required: false
+  pull_request:
+    paths: ['extensions/**', 'sdk/**', 'scripts/**', 'rust-toolchain.toml', '.github/workflows/extensions.yml']
+
+concurrency:
+  group: extension-publish-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: windows-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_work: ${{ steps.plan.outputs.has_work }}
+      has_releases: ${{ steps.plan.outputs.has_releases }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - id: plan
+        shell: pwsh
+        env:
+          EVENT_BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          CHOSEN: ${{ inputs.slug }}
+        run: |
+          $arguments = @('scripts/extensions.py','plan')
+          if ($env:EVENT_BASE) { $arguments += @('--base',$env:EVENT_BASE) }
+          if ($env:MANUAL -eq 'true') { $arguments += '--manual' }
+          if ($env:CHOSEN) { $arguments += @('--slug',$env:CHOSEN) }
+          $matrix = python @arguments
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $parsed = $matrix | ConvertFrom-Json
+          "matrix=$matrix" >> $env:GITHUB_OUTPUT
+          "has_work=$([bool]$parsed.include.Count)".ToLower() >> $env:GITHUB_OUTPUT
+          "has_releases=$([bool]@($parsed.include | Where-Object publish).Count)".ToLower() >> $env:GITHUB_OUTPUT
+
+  build:
+    if: needs.plan.outputs.has_work == 'true'
+    needs: plan
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile package independently
+        shell: pwsh
+        env:
+          EXTENSION: ${{ matrix.slug }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          rustup show
+          python scripts/extensions.py build $env:EXTENSION --github-repository $env:REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/check_packages.py $env:EXTENSION
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-${{ matrix.slug }}
+          path: dist/${{ matrix.slug }}/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.event_name != 'pull_request' && needs.plan.outputs.has_releases == 'true'
+    needs: [plan, build]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - if: matrix.publish
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-${{ matrix.slug }}
+          path: package
+      - if: matrix.publish
+        name: Release immutable version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ matrix.version }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          $metadataFile = Join-Path 'package' "$env:VERSION.entry.json"
+          $entry = Get-Content -Raw -LiteralPath $metadataFile | ConvertFrom-Json
+          $zip = Join-Path 'package' $entry.asset
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $entry.sha256) { throw 'Artifact digest mismatch' }
+          gh release view $entry.tag --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            New-Item -ItemType Directory -Path prior | Out-Null
+            gh release download $entry.tag --pattern $entry.asset --dir prior
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $priorHash = (Get-FileHash -LiteralPath (Join-Path 'prior' $entry.asset) -Algorithm SHA256).Hash.ToLower()
+            if ($priorHash -ne $hash) { throw 'Published version is immutable; increment the extension version if its bytes changed.' }
+          } else {
+            gh release create $entry.tag $zip "$zip.sha256" --target $env:COMMIT --title "$($entry.name) $($entry.version)" --notes "Independent Windows x86_64 extension for FileLane, protocol 1. SHA256: $hash"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - if: matrix.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-${{ matrix.slug }}
+          path: package/${{ matrix.version }}.entry.json
+          if-no-files-found: error
+
+  update-catalog:
+    needs: [plan, publish]
+    if: github.event_name != 'pull_request' && needs.plan.outputs.has_releases == 'true' && needs.publish.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: published-*
+          path: published
+          merge-multiple: false
+      - name: Merge only successfully published versions into catalog
+        shell: pwsh
+        run: |
+          python scripts/extensions.py merge-catalog published
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git diff --quiet -- catalog.json
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- catalog.json
+          git commit -m "chore: update released extension catalog"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git pull --rebase origin main
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git push origin HEAD:main
+          exit $LASTEXITCODE

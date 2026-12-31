@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.pnm",
+  "name": "Netpbm 位图预览",
+  "version": "1.0.0",
+  "description": "直接解码 PBM、PGM、PPM、PNM、PAM 像素并生成 PNG 缩略图和预览，不需要系统软件。",
+  "worker": {
+    "entry": "bin/worker.exe"
+  },
+  "capabilities": [
+    {
+      "kind": "thumbnail",
+      "extensions": [
+        "pbm",
+        "pgm",
+        "ppm",
+        "pnm",
+        "pam"
+      ]
+    },
+    {
+      "kind": "preview",
+      "extensions": [
+        "pbm",
+        "pgm",
+        "ppm",
+        "pnm",
+        "pam"
+      ]
+    }
+  ]
+}

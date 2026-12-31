@@ -1,0 +1,12 @@
+[package]
+name = "filelane-pnm-worker"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+filelane-extension-sdk = { path = "../../sdk/rust" }
+image = { version = "=0.25.10", default-features = false, features = ["pnm", "png"] }
+
+[profile.release]
+strip = true
