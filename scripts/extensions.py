@@ -66,18 +66,29 @@ def manifest(slug):
     version_number(data.get("version"))
     if not isinstance(data.get("name"), str) or not data["name"].strip():
         raise ValueError("Missing name: " + slug)
-    if data.get("worker") != {"entry": "bin/worker.exe"}:
-        raise ValueError("Worker entry must be bin/worker.exe")
+    worker = data.get("worker", {})
+    if worker.get("entry") != "bin/worker.exe" or set(worker) - {"entry", "protocolVersion"} or worker.get("protocolVersion", 1) not in (1, 2):
+        raise ValueError("Worker entry must be bin/worker.exe; protocolVersion must be 1 or 2")
     seen = set()
     for capability in data.get("capabilities", []):
         kind = capability.get("kind")
-        if kind not in {"thumbnail", "preview", "tool", "inspector", "background"} or kind in seen:
-            raise ValueError("Invalid or duplicate capability: " + repr(kind))
-        seen.add(kind)
-        if kind in ("thumbnail", "preview"):
-            exts = capability.get("extensions")
-            if not exts or any(not isinstance(ext, str) or not re.fullmatch(r"[a-z0-9]{1,16}", ext) for ext in exts):
-                raise ValueError("Media extensions must be lowercase and contain no dot")
+        cap_id = capability.get("id", kind)
+        if kind not in {"thumbnail", "preview", "tool", "inspector", "background"}:
+            raise ValueError("Unknown capability kind")
+        if set(capability) - {"kind", "id", "label", "extensions"}:
+            raise ValueError("Unknown capability fields")
+        if not isinstance(cap_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,95}", cap_id):
+            raise ValueError("Invalid capability ID")
+        identity = (kind, cap_id)
+        if identity in seen:
+            raise ValueError("Duplicate capability: " + repr(identity))
+        label = capability.get("label")
+        if label is not None and (not isinstance(label, str) or not label.strip() or len(label.encode()) > 256):
+            raise ValueError("Invalid capability label")
+        seen.add(identity)
+        exts = capability.get("extensions", [])
+        if not isinstance(exts, list) or (kind in ("thumbnail", "preview") and not exts) or any(not isinstance(ext, str) or not re.fullmatch(r"[a-z0-9]{1,24}", ext) for ext in exts):
+            raise ValueError("Extensions must be lowercase without a dot; media needs at least one")
     if not seen:
         raise ValueError("No declared capabilities")
     cargo = tomllib.loads((directory / "Cargo.toml").read_text(encoding="utf-8"))

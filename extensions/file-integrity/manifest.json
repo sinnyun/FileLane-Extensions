@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.file-integrity",
+  "name": "文件完整性与校验",
+  "version": "1.0.0",
+  "description": "真实流式 SHA256 指纹、SHA256 校验单比对、文件详情与周期完整性快照。全部操作仅处理宿主提供的只读文件副本。",
+  "worker": {
+    "entry": "bin/worker.exe",
+    "protocolVersion": 2
+  },
+  "capabilities": [
+    {
+      "kind": "tool",
+      "id": "sha256-report",
+      "label": "计算 SHA256 指纹",
+      "extensions": []
+    },
+    {
+      "kind": "tool",
+      "id": "verify-sha256",
+      "label": "比对 SHA256 校验单",
+      "extensions": []
+    },
+    {
+      "kind": "inspector",
+      "id": "file-fingerprint",
+      "label": "文件指纹",
+      "extensions": []
+    },
+    {
+      "kind": "background",
+      "id": "integrity-snapshot",
+      "label": "文件完整性快照",
+      "extensions": []
+    }
+  ]
+}

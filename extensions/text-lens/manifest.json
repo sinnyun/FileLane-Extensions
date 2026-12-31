@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.text-lens",
+  "name": "文本分析与 JSON 检查",
+  "version": "1.0.0",
+  "description": "分析 UTF-8/UTF-16 文本字数、词数、行数、换行符及 JSON 结构；支持只读定时文本快照。",
+  "worker": {
+    "entry": "bin/worker.exe",
+    "protocolVersion": 2
+  },
+  "capabilities": [
+    {
+      "kind": "tool",
+      "id": "text-statistics",
+      "label": "文本统计",
+      "extensions": [
+        "txt",
+        "md",
+        "markdown",
+        "json",
+        "xml",
+        "csv",
+        "tsv",
+        "log"
+      ]
+    },
+    {
+      "kind": "inspector",
+      "id": "text-metadata",
+      "label": "文本格式属性",
+      "extensions": [
+        "txt",
+        "md",
+        "markdown",
+        "json",
+        "xml",
+        "csv",
+        "tsv",
+        "log"
+      ]
+    },
+    {
+      "kind": "inspector",
+      "id": "json-structure",
+      "label": "JSON 结构检查",
+      "extensions": [
+        "json"
+      ]
+    },
+    {
+      "kind": "background",
+      "id": "text-snapshot",
+      "label": "文本统计快照",
+      "extensions": [
+        "txt",
+        "md",
+        "markdown",
+        "json",
+        "xml",
+        "csv",
+        "tsv",
+        "log"
+      ]
+    }
+  ]
+}

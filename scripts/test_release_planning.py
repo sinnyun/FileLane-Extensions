@@ -74,6 +74,24 @@ class PlanningTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             ext.plan(second,third)
 
+    def test_v2_capabilities_and_legacy_manifest(self):
+        path = ext.EXTENSIONS/"alpha"/"manifest.json"
+        prior = ext.read_json(path)
+        assert ext.manifest("alpha")[0] == prior
+        prior["worker"]["protocolVersion"] = 2
+        prior["capabilities"] = [
+            {"kind":"tool","id":"hash-data","label":"Hash","extensions":[]},
+            {"kind":"tool","id":"compare-data","label":"Compare","extensions":["txt"]},
+            {"kind":"inspector","id":"field-read","label":"Fields","extensions":[]},
+            {"kind":"background","id":"snapshot","label":"Snapshot","extensions":["json"]},
+            {"kind":"preview","extensions":["png"]},
+        ]
+        ext.write_json(path,prior)
+        self.assertEqual(ext.manifest("alpha")[0],prior)
+        prior["capabilities"].append(prior["capabilities"][0])
+        ext.write_json(path,prior)
+        with self.assertRaisesRegex(ValueError,"Duplicate capability"):
+            ext.manifest("alpha")
     def test_release_catalog_version_and_other_entries(self):
         catalog = ext.ROOT/"catalog.json"
         def entry(slug, version, token, published=False):

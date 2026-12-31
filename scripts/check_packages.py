@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import extensions as ext
-from package_testkit import test_protocol, unpack
+from package_testkit import test_protocol, test_report_protocol, unpack
 
 
 def acceptance(slug):
@@ -36,7 +36,13 @@ def main():
             work = Path(directory)
             worker = unpack(slug, work / "installed")
             count += module.test_worker(worker, work)
-            count += test_protocol(worker, slug, sample, work)
+            manifest, _ = ext.manifest(slug)
+            capabilities = manifest["capabilities"]
+            if any(c["kind"] in ("thumbnail","preview") for c in capabilities):
+                count += test_protocol(worker, slug, sample, work)
+            reports = [c for c in capabilities if c["kind"] in ("tool","inspector","background")]
+            if manifest["worker"].get("protocolVersion",1) == 2 and reports:
+                count += test_report_protocol(worker, slug, sample, work, reports[0])
         update = getattr(module, "test_update", None)
         if args.update and update:
             with tempfile.TemporaryDirectory(prefix="FileLane-worker-update-") as directory:

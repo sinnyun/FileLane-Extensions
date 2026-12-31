@@ -2,6 +2,17 @@
   "schemaVersion": 1,
   "extensions": [
     {
+      "id": "io.filelane.extensions.file-integrity",
+      "name": "文件完整性与校验",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "5937582deac7e31695ae46f38f304a210f90a62cf5c29bf82e0b05e2e52d9354",
+      "sizeBytes": 274319,
+      "url": "dist/file-integrity/io.filelane.extensions.file-integrity-1.0.0-windows-x86_64.zip",
+      "tag": "file-integrity-v1.0.0",
+      "asset": "io.filelane.extensions.file-integrity-1.0.0-windows-x86_64.zip"
+    },
+    {
       "id": "io.filelane.extensions.pnm",
       "name": "Netpbm 位图预览",
       "version": "1.1.0",
@@ -22,6 +33,28 @@
       "url": "dist/svg-renderer/io.filelane.extensions.svg-1.0.0-windows-x86_64.zip",
       "tag": "svg-renderer-v1.0.0",
       "asset": "io.filelane.extensions.svg-1.0.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.text-lens",
+      "name": "文本分析与 JSON 检查",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "19e61178be0d160a70256b504273bc591623dafd4fb189161be6cd723b92123e",
+      "sizeBytes": 231951,
+      "url": "dist/text-lens/io.filelane.extensions.text-lens-1.0.0-windows-x86_64.zip",
+      "tag": "text-lens-v1.0.0",
+      "asset": "io.filelane.extensions.text-lens-1.0.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.waveform",
+      "name": "WAV 波形与音频属性",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "0208a380ab9002c769274aa92666f227d0d8470fe9f0654663f269c2baaf0ba9",
+      "sizeBytes": 680854,
+      "url": "dist/waveform/io.filelane.extensions.waveform-1.0.0-windows-x86_64.zip",
+      "tag": "waveform-v1.0.0",
+      "asset": "io.filelane.extensions.waveform-1.0.0-windows-x86_64.zip"
     }
   ]
 }

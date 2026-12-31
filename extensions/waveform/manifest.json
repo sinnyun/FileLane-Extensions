@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.waveform",
+  "name": "WAV 波形与音频属性",
+  "version": "1.0.0",
+  "description": "真实解码 PCM WAV，生成音频波形 PNG 缩略图与预览，并报告采样率、声道、时长、峰值、RMS 信息。",
+  "worker": {
+    "entry": "bin/worker.exe",
+    "protocolVersion": 2
+  },
+  "capabilities": [
+    {
+      "kind": "thumbnail",
+      "extensions": [
+        "wav"
+      ]
+    },
+    {
+      "kind": "preview",
+      "extensions": [
+        "wav"
+      ]
+    },
+    {
+      "kind": "tool",
+      "id": "audio-levels",
+      "label": "音频峰值与 RMS",
+      "extensions": [
+        "wav"
+      ]
+    },
+    {
+      "kind": "inspector",
+      "id": "audio-metadata",
+      "label": "音频属性",
+      "extensions": [
+        "wav"
+      ]
+    }
+  ]
+}

@@ -122,3 +122,71 @@ def test_protocol(worker, slug, original, work):
     assert existing.read_bytes() == b"keep"
     print(f"{slug}: protocol, invalid operation, dimensions, missing input, relative path, no overwrite all rejected")
     return 6
+
+
+def invoke_report(worker, sources, operation, capability_id, expected=True, **override):
+    """Real V2 worker invocation. Input paths are read-only test fixtures, never output targets."""
+    files = [(str(name), Path(filename)) for name, filename in sources]
+    before = {p: ext.digest(p) for _, p in files if p.is_file()}
+    inputs = [{"path": str(p.resolve()), "fileName": name, "sizeBytes": p.stat().st_size}
+              for name, p in files]
+    request = {"protocolVersion": 2, "operation": operation, "capabilityId": capability_id,
+               "inputs": inputs, **override}
+    # Work directory mirrors the host's private request location, not this repository.
+    cwd = files[0][1].parent if files else worker.parent
+    before_paths = {p for p in cwd.rglob("*") if p.is_file()}
+    child = subprocess.run([worker], cwd=cwd, input=json.dumps(request) + "\n",
+                           encoding="utf-8", text=True, capture_output=True, timeout=15, check=True)
+    lines = child.stdout.strip().splitlines()
+    assert len(lines) == 1 and len(child.stdout.encode("utf-8")) <= 64 * 1024, child.stdout
+    answer = json.loads(lines[0])
+    assert answer.get("ok") is expected, answer
+    if expected:
+        assert set(answer) == {"ok", "report"} and isinstance(answer["report"], dict), answer
+        report = answer["report"]
+        assert set(report) <= {"summary", "fields"}
+        assert isinstance(report["fields"], list) and 0 < len(report["fields"]) <= 128
+        if "summary" in report:
+            assert isinstance(report["summary"], str)
+        for field in report["fields"]:
+            assert set(field) <= {"label","value","unit"} and isinstance(field["label"],str) and field["label"]
+            assert field["value"] is None or isinstance(field["value"], (str,int,float,bool))
+            if "unit" in field:
+                assert isinstance(field["unit"], str)
+        assert len({f["label"] for f in report["fields"]}) == len(report["fields"]), report
+    else:
+        assert set(answer) == {"ok","error"} and isinstance(answer["error"],str) and answer["error"]
+    assert all(ext.digest(p) == old for p, old in before.items()), "Report changed input"
+    after_paths = {p for p in cwd.rglob("*") if p.is_file()}
+    assert after_paths == before_paths, "Report created or deleted files"
+    return answer
+
+
+def fields(answer):
+    return {f["label"]:f["value"] for f in answer["report"]["fields"]}
+
+
+def test_report_protocol(worker, slug, original, work, capability):
+    source = work / ("report-protocol-" + original.name)
+    shutil.copyfile(original, source)
+    files = [(original.name, source)]
+    operation = capability["kind"]
+    cap_id = capability.get("id", operation)
+    invoke_report(worker, files, operation, cap_id)
+    invoke_report(worker, files, operation, cap_id, expected=False, protocolVersion=99)
+    invoke_report(worker, files, operation, "nonexistent", expected=False)
+    invoke_report(worker, files, "unexpected", cap_id, expected=False)
+    invoke_report(worker, files, operation, cap_id, expected=False, inputs=[])
+    many = [{"path":str(source.resolve()),"fileName":original.name,"sizeBytes":source.stat().st_size}]*17
+    invoke_report(worker, files, operation, cap_id, expected=False, inputs=many)
+    item = many[0].copy()
+    item["sizeBytes"] += 1
+    invoke_report(worker, files, operation, cap_id, expected=False, inputs=[item])
+    item = many[0].copy()
+    item["path"] = "relative/input"
+    invoke_report(worker, files, operation, cap_id, expected=False, inputs=[item])
+    item = many[0].copy()
+    item["fileName"] = "../bad"
+    invoke_report(worker, files, operation, cap_id, expected=False, inputs=[item])
+    print(f"{slug}: native V2 scalar report, invalid version/capability/operation, 0/17 inputs, size, relative path and traversal filename checked")
+    return 9

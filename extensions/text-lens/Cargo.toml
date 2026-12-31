@@ -1,0 +1,13 @@
+[package]
+name = "filelane-text-lens-worker"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+filelane-extension-sdk = { path = "../../sdk/rust" }
+serde_json = "1"
+unicode-segmentation = "=1.13.3"
+
+[profile.release]
+strip = true
