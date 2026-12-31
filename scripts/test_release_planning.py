@@ -110,9 +110,10 @@ class PlanningTest(unittest.TestCase):
         ext.write_json(p,d)
         with self.assertRaisesRegex(ValueError,"V3"):
             ext.manifest("alpha")
-        d["worker"]["protocolVersion"]=3
-        ext.write_json(p,d)
-        self.assertEqual(ext.manifest("alpha")[0],d)
+        for version in (3,4):
+            d["worker"]["protocolVersion"]=version
+            ext.write_json(p,d)
+            self.assertEqual(ext.manifest("alpha")[0],d)
         d["capabilities"][0]["kind"]="thumbnail"
         ext.write_json(p,d)
         with self.assertRaisesRegex(ValueError,"V3"):

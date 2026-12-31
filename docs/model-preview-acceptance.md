@@ -31,3 +31,21 @@ python docs/benchmark-model-preview.py
 | V3 网格 | 95.9 | 85.8 / 95.9 / 97.2 | 8,342,892 |
 
 小型 OBJ/STL/GLB/glTF 模型 PNG 单次约 27–64ms。性能仅代表这些测试样本及该机器，不声称所有模型、显卡或系统相同。静态三角网格，不提供完整材质贴图或动画渲染；格式/资源上限见 [插件 README](../extensions/model-preview/README.md)。
+
+## 1.1.0 成熟库迁移本地验收
+
+- Assimp 6.0.6 / asset-importer 0.9.0 原生静态导入；three-d 0.19.0 / mozangle 0.7.1 原生 D3D11 硬件/软件渲染。真实静态 EXE 13,360,640 bytes，ZIP 5,613,876 bytes（本机编译）。`dumpbin /DEPENDENTS` 只有 Windows API / D3D / DXGI 和标准 Microsoft VC++ Runtime DLL，非 Assimp/ANGLE/LLVM 或浏览器 DLL。
+- 83 项独立 Windows 验收：11 个编码实例（OBJ、STL Binary/ASCII、GLB/gltf、FBX Binary/ASCII、3DS、DAE、PLY Binary/ASCII）真实 PNG/V3/V4，另含 GLB bufferView 与内嵌 glTF PNG 四色透明纹理原始 RGBA/UV、基础色与金属度/粗糙度检查；安全边界包含有效绝对 MTL 存在/不存在的输出完全一致，以及外部 glTF buffer、异常 graph、源文件不变。发布计划 9/9。
+- 原生 EXE 用合成的 4 材质含内嵌图片工具箱 GLB 实际渲染 RTX 4070 Ti & 强制 Microsoft WARP：640×640，第一次样例各 628/316ms，图片边界完全一致，像素通道差均值 0.046/255。这是针对合成样本的真实图像验证，不当作广泛性能基准。
+- 旧协议 V3 保持，V4 丰富数据必须使用支持协议 4 的 FileLane 版本。1.0.0 原始旧版保留。
+
+同一 99,320 三角面的本机性能复测（新 worker 每次重新启动，真实读/渲染/写入，共三次，以下中位 ms）：
+
+| 操作 | 中位 ms | 三次 ms | 输出 bytes |
+| --- | ---: | ---: | ---: |
+| 256×256 three-d 缩略图 | 719.5 | 1197.8 / 707.4 / 719.5 | 22,669 |
+| 640×480 three-d 材质预览 | 725.7 | 725.7 / 745.1 / 713.7 | 49,436 |
+| V3 简化网格 | 345.9 | 345.9 / 343.0 / 355.7 | 8,342,892 |
+| V4 材质网格 | 316.9 | 333.5 / 316.9 / 293.9 | 10,726,608 |
+
+与 1.0.0 手写 CPU 相比冷启动变重，换来真实材质、纹理和多格式支持；避免宣称所有缩略图更快。宿主同源同版本命中缓存，鼠标交互复用网格而非反复启动 worker。独立性能命令仍为 `python docs/benchmark-model-preview.py`，会自动记录 V3/V4。

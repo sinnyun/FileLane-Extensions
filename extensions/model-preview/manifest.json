@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "io.filelane.extensions.model-preview",
   "name": "3D 模型查看与缩略图",
-  "version": "1.0.0",
-  "description": "OBJ/STL/GLB/内嵌 glTF 模型：真实三维光照缩略图、交互旋转缩放及网格属性。",
+  "version": "1.1.0",
+  "description": "Assimp 真实模型导入与静态材质、内嵌纹理，three-d 渲染缩略图，通用互动材质查看。",
   "worker": {
     "entry": "bin/worker.exe",
-    "protocolVersion": 3
+    "protocolVersion": 4
   },
   "capabilities": [
     {
@@ -15,7 +15,11 @@
         "obj",
         "stl",
         "glb",
-        "gltf"
+        "gltf",
+        "fbx",
+        "3ds",
+        "dae",
+        "ply"
       ]
     },
     {
@@ -25,7 +29,11 @@
         "obj",
         "stl",
         "glb",
-        "gltf"
+        "gltf",
+        "fbx",
+        "3ds",
+        "dae",
+        "ply"
       ]
     },
     {
@@ -36,7 +44,11 @@
         "obj",
         "stl",
         "glb",
-        "gltf"
+        "gltf",
+        "fbx",
+        "3ds",
+        "dae",
+        "ply"
       ]
     }
   ]

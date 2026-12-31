@@ -13,11 +13,11 @@
 | 文本分析与 JSON 检查（io.filelane.extensions.text-lens） | .txt/.md/.json/.xml/.csv 等 | 工具统计、格式/JSON/排版质量检查器、定时文本统计 |
 | 文件完整性与校验（io.filelane.extensions.file-integrity） | 任意普通文件 | SHA256 指纹、校验单比对、检查器、定时完整性 |
 | WAV 波形与音频属性（io.filelane.extensions.waveform） | .wav | PCM 波形缩略与预览、音频峰值/RMS 工具、音频检查器 |
-| 3D 模型查看与缩略图（io.filelane.extensions.model-preview） | .obj/.stl/.glb/.gltf | 真实三维 PNG 缩略图、交互旋转缩放与检查器 |
+| 3D 模型查看与缩略图（io.filelane.extensions.model-preview） | OBJ/STL/GLB/glTF/FBX/3DS/DAE/PLY | Assimp 导入与 three-d 材质缩略图、交互 UV/纹理及检查器 |
 
 SVG 为自包含 UTF-8 静态矢量，暂不支持 SVGZ、嵌入位图或外部资源；Netpbm 支持 P1–P7；WAV 支持 RIFF/WAVE PCM。文本支持 UTF-8、带 BOM UTF-16。新的非媒体模式使用 V2 只读标量报告，不改变用户文件；后台是宿主调度的单次快照。各目录有实际原创样例。
 
-另新增 V3 模型网格交互；此前五种能力的初始覆盖，详细见 [多模式真实验收](docs/MULTIMODE_ACCEPTANCE.md)。
+另新增 V3/V4 模型网格交互；此前五种能力的初始覆盖，详细见 [多模式真实验收](docs/MULTIMODE_ACCEPTANCE.md)。
 
 ## 本地使用 / 重新开发
 

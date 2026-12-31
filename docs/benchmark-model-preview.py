@@ -44,24 +44,24 @@ def main():
         source = root / "dense-sphere.obj"
         count = sphere(source)
         rows = []
-        for mode, w, h in [("thumbnail",256,256),("preview",640,480),("model",0,0)]:
+        for mode, w, h in [("thumbnail",256,256),("preview",640,480),("model-v3",0,0),("model-v4",0,0)]:
             samples = []
             for rep in range(3):
-                ext = "flmesh" if mode == "model" else "png"
+                ext = "flmesh" if mode.startswith("model-") else "png"
                 dest = root / f"{mode}{rep}.{ext}"
-                req = {"protocolVersion":3 if mode=="model" else 1,
-                       "operation":mode, "path":str(source), "outputPath":str(dest)}
-                if mode != "model":
+                req = {"protocolVersion":(3 if mode=="model-v3" else 4) if mode.startswith("model-") else 1,
+                       "operation":"model" if mode.startswith("model-") else mode, "path":str(source), "outputPath":str(dest)}
+                if not mode.startswith("model-"):
                     req.update(maxWidth=w, maxHeight=h)
                 t = time.perf_counter()
                 r = subprocess.run([worker], input=json.dumps(req)+"\n", capture_output=True,
                                    text=True, timeout=15, check=True)
                 samples.append(round((time.perf_counter()-t)*1000,1))
                 assert json.loads(r.stdout)["ok"], r.stdout
-                if mode=="model":
+                if mode.startswith("model-"):
                     with dest.open("rb") as f:
                         tag, n = struct.unpack("<8sI",f.read(12))
-                        assert tag==b"FLMESH01" and n==count
+                        assert tag==(b"FLMESH01" if mode=="model-v3" else b"FLMESH02") and n==count
                 else:
                     assert dest.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
             rows.append({"mode":mode,"medianMs":statistics.median(samples),

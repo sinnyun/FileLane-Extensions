@@ -1,6 +1,8 @@
 mod load;
 mod mesh;
+mod preflight;
 mod render;
+mod textures;
 
 use crate::mesh::MAX_SOURCE;
 use filelane_extension_sdk::{
@@ -20,7 +22,12 @@ fn render_png(req: &Request) -> Result<Vec<u8>, String> {
     render::png(&model, req.max_width, req.max_height)
 }
 fn model(req: &ModelRequest) -> Result<Vec<u8>, String> {
-    Ok(load::load(&req.source()?, &extension(&req.path))?.encode())
+    let mesh = load::load(&req.source()?, &extension(&req.path))?;
+    if req.protocol_version == 4 {
+        mesh.encode_v4()
+    } else {
+        Ok(mesh.encode_v3())
+    }
 }
 fn report(req: &ReportRequest) -> Result<Report, String> {
     if req.operation != "inspector" || req.capability_id != "model-metadata" {
@@ -50,6 +57,9 @@ fn report(req: &ReportRequest) -> Result<Report, String> {
             result.push(label(key), size);
         }
         result.push(label("材质"), mesh.material_note);
+        result.push(label("材质数"), mesh.materials.len() as u64);
+        result.push(label("已加载内嵌贴图"), mesh.textures.len() as u64);
+        result.push(label("未加载的外部贴图"), mesh.unresolved_textures as u64);
     }
     Ok(result)
 }

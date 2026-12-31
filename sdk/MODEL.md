@@ -1,19 +1,27 @@
-# V3 通用可交互模型预览（mesh）
+# V3/V4 通用交互模型协议
 
-清单中 `worker.protocolVersion=3` 且包含 `{"kind":"preview","previewMode":"mesh","extensions":["obj"]}` 时，宿主读取可交互网格；仍保留 V1 缩略图与 PNG 预览、V2 检查器。SDK 入口 `filelane_extension_sdk::model::run_model_extension(media,report,model)`。
+V1 PNG、V2 报告兼容原有。Manifest 仍为 schemaVersion 1；`worker.protocolVersion=3` 或 4，capability `{"kind":"preview","previewMode":"mesh","extensions":["obj"]}`。宿主只读取安全中性网格。
 
 ```json
-{"protocolVersion":3,"operation":"model","path":"C:\\Temp\\private\\input.obj","outputPath":"C:\\Temp\\request\\preview.flmesh"}
+{"protocolVersion":4,"operation":"model","path":"C:\\Temp\\private\\input.obj","outputPath":"C:\\Temp\\request\\preview.flmesh"}
 ```
 
-只允许宿主提供的绝对路径，只读单个副本，源文件限 48 MiB；指定尚不存在的 `.flmesh` 输出。成功后响应仍只含 `{"ok":true}`。文件为精确二进制结构：
+仅宿主提供的绝对路径，单个私有源副本限 48 MiB；输出必须为尚不存在的 `.flmesh` 文件。成功 `{"ok":true}`；主程序再次独立严格校验。所有数据无路径、URI、脚本或任意嵌套对象。
 
-| 字节位置 | 内容 |
-| --- | --- |
-| 0..8 | ASCII `FLMESH01` |
-| 8..12 | u32 LE 三角形数 N，1…250,000 |
-| 12..12+84*N | 各三角形 3 个顶点，每个顶点恰好 28 字节 |
+## V3 FLMESH01
 
-顶点为 6 个 float32 LE：归一化 x/y/z、单位法线 nx/ny/nz；再附 4 个 RGBA 无符号字节（alpha 必须 255）。坐标以原始包围盒中心为零点，除以最大半边长，[-1,1]，右手 Y-up 坐标。法线分量有限且在 [-1,1]，长度 0.9–1.1。最大 21,000,012 字节。无外链、任意路径、HTML、脚本、纹理或嵌套格式。主程序独立校验，不信任 worker 的声明。
+头 8 字节 ASCII `FLMESH01` + u32LE 非零三角面数 N（≤250,000）。随后 N×3 个顶点，每顶点 28 字节：位置与法线共 6 个 f32LE + RGBA8（A=255）。输出最大 21,000,012 字节。V4 worker 仍可响应 V3 request，纹理降级为采样顶点色。
 
-通用前端网格查看器接入此协议，所有未来发布的模型格式扩展都使用同一交互能力，不在主程序按格式单独处理。
+## V4 FLMESH02
+
+头 24 字节：8 字节 ASCII `FLMESH02`，四个 u32LE 分别为三角面数（1..250,000）、非空材质 run 数（1..128）、纹理数（0..32）、reserved 0。
+
+材质 run 记录各 24 字节：u32LE 起始三角形索引、三角形数、纹理索引（UINT32_MAX 表示无纹理）；f32LE 金属度、粗糙度（均 [0,1]）；RGBA8 基准色（A=255）。按 run 顺序无间隙覆盖所有面。
+
+全部顶点顺序紧接其后，每顶点 36 字节：XYZ 3 个 f32LE，法线 XYZ 3 个 f32LE，UV 2 个 f32LE（每项有限且 abs≤8192，U右/V下，repeat），RGBA8 顶点 tint（A=255）。
+
+随后纹理，每纹理 u32LE width,height（1..2048）与恰好 width×height×4 RGBA8，按行自上而下。总体纹理字节 ≤32 MiB，总 payload ≤64 MiB。无额外尾随字节。基础材质 RGB、顶点 tint、纹理 RGB 字节使用 sRGB 表示，物理渲染时解码到线性混色；素材既有线性 glTF 色因子应先转换 sRGB。纹理 alpha 保留，交互透明混合策略取决于 viewer 能力。
+
+两协议位置均为右手 Y-up，源模型包围盒中心置零、按最大半边长统一归一化 [-1,1]。法线各分量有限且 [-1,1]，长度 [0.9,1.1]。主程序验证协议、整个文件再解析，任何失败保持静态 PNG 回退。
+
+Rust SDK `filelane_extension_sdk::model::run_model_extension(media,report,model)` 根据版本分发并检查 output。未来新增模型格式扩展仍使用同一种 UI 交互能力。

@@ -10,6 +10,9 @@ import time
 
 import extensions as ext
 from package_testkit import png, invoke, invoke_report
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from fixtures import make_extra_formats, checker_gltf, validate_v4
 
 SAMPLE = "sample.obj"
 
@@ -23,6 +26,8 @@ def run_model(worker, source, dest, success=True, **overrides):
     if before: assert ext.digest(source)==before
     if not success:return
     data=dest.read_bytes()
+    if req["protocolVersion"]==4:
+        return validate_v4(data)
     assert data[:8]==b"FLMESH01"
     count=struct.unpack_from("<I",data,8)[0]
     assert 1<=count<=250_000 and len(data)==12+count*84
@@ -83,11 +88,11 @@ def gltf_model(work):
     return glb,gltf,outside,cyclic
 
 
-def check_pixels(path,w,h):
+def check_pixels(path,w,h,multicolor=True):
     pw,ph,pixels=png(path);assert (pw,ph)==(w,h)
     opaque=[c for c in pixels if c[3]]
     assert len(opaque)>w*h*0.03 and len(opaque)<w*h*0.9
-    assert len(set(opaque))>=2 and pixels[0][3]==0
+    assert (not multicolor or len(set(opaque))>=2) and pixels[0][3]==0
     return opaque
 
 
@@ -95,27 +100,54 @@ def test_worker(worker, work):
     obj=work/"模型房子.obj";shutil.copyfile(ext.EXTENSIONS/"model-preview"/SAMPLE,obj)
     stl,ascii_stl=make_stl(work);glb,gltf,external,cycle=gltf_model(work)
     n=0
-    for src,faces in [(obj,16),(stl,4),(ascii_stl,4),(glb,8),(gltf,8)]:
+    extras=make_extra_formats(work)
+    tex,rgba=checker_gltf(work)
+    for src,faces in [(obj,16),(stl,4),(ascii_stl,4),(glb,8),(gltf,8),*( (p,4) for p in extras)]:
         thumbnail,preview=(work/(src.name+".thumb.png"),work/(src.name+".preview.png"))
         t=time.perf_counter()
         invoke(worker,src,thumbnail,width=128,height=128); thumb=check_pixels(thumbnail,128,128)
         assert any(0 < p[3] < 255 for p in thumb), "Thumbnail silhouette was not antialiased"
-        invoke(worker,src,preview,"preview",640,480);check_pixels(preview,640,480)
+        invoke(worker,src,preview,"preview",640,480)
+        # This tetrahedron's front-facing DAE / uncolored PLY binary triangle
+        # occludes its three back faces from the standard camera. Its single
+        # physically flat shade is valid; geometry, framing and alpha still
+        # checked. Colored/textured fixtures below require multiple colors.
+        check_pixels(preview,640,480,multicolor=src.suffix!=".dae" and src.name!="tetra-binary.ply")
         face_count,vertices=run_model(worker,src,work/(src.name+".flmesh"))
         assert face_count==faces,(src,face_count)
+        rich=run_model(worker,src,work/(src.name+".v4.flmesh"),protocolVersion=4)
+        assert rich[0]==faces
         if src==obj:
-            assert any(v[6]>200 and v[7]<160 for v in vertices), "OBJ per-vertex color lost"
+            assert any(v[8]>200 and v[9]<160 for v in rich[2]), "OBJ per-vertex color lost"
         if src in [glb,gltf]:
             assert all(v[7]>v[6] and v[7]>v[8] for v in vertices), "glTF base material lost"
         print("model test",src.suffix,faces,"faces, thumb+preview+mesh",(time.perf_counter()-t)*1000,"ms")
-        n+=3
+        n+=4
     report=invoke_report(worker, [(glb.name,glb)], "inspector","model-metadata")
     fields={x["label"]:x["value"] for x in report["report"]["fields"]}
-    assert fields["格式"]=="GLB" and fields["三角形数"]==8 and fields["解析顶点数"]==8
+    assert fields["格式"]=="GLB" and fields["三角形数"]==8 and fields["解析顶点数"]>=8
     assert abs(fields["X 宽度"]-9.0)<1e-4 and abs(fields["Y 高度"]-2.0)<1e-4 and abs(fields["Z 深度"]-1.8)<1e-4
     n+=1
-    assert (work/(glb.name+".flmesh")).read_bytes()==(work/(gltf.name+".flmesh")).read_bytes(), "embedded GLTF and GLB transformations differ"
+    assert (work/(glb.name+".v4.flmesh")).read_bytes()==(work/(gltf.name+".v4.flmesh")).read_bytes(), "embedded GLTF and GLB scene transformations differ"
     n+=1
+    # Material/texture and UV transfer (full 4-pixel checker, not vertex-baked only).
+    count,materials,vertices,textures=run_model(worker,tex,work/"checker.flmesh",protocolVersion=4)
+    assert count==2 and len(materials)==1 and textures==[(2,2,rgba)]
+    assert materials[0][2]==0 and abs(materials[0][3]-.15)<1e-6 and abs(materials[0][4]-.7)<1e-6
+    assert all(v[8:11]==(255,255,255) for v in vertices)
+    assert {tuple(v[6:8]) for v in vertices}=={(0.,0.),(1.,0.),(0.,1.),(1.,1.)}
+    assert {tuple(v[6:8]) for v in vertices if v[0]==-1 and v[1]==-1}=={(0.,1.)}
+    tex_png=work/"checker.preview.png";invoke(worker,tex,tex_png,"preview",640,480)
+    cp=check_pixels(tex_png,640,480)
+    channels=[sum(1 for r,g,b,a in cp if a>=192 and r>g*1.4 and r>b*1.4),
+              sum(1 for r,g,b,a in cp if a>=192 and g>r*1.4 and g>b*1.4),
+              sum(1 for r,g,b,a in cp if a>=192 and b>r*1.4 and b>g*1.4),
+              sum(1 for r,g,b,a in cp if a>=192 and min(r,g)>b*1.4 and abs(r-g)<110)]
+    assert all(n>100 for n in channels), f"Checker texture not painted: {channels}"
+    glb_checker=tex.with_suffix(".glb")
+    glb_mesh=run_model(worker,glb_checker,work/"checker-glb.flmesh",protocolVersion=4)
+    assert glb_mesh==(count,materials,vertices,textures)
+    n+=4
     for name,content in [
         ("broken.obj",b"v 0 0 0\nf 1 2 4\n"),
         ("nan.obj",b"v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"),
@@ -131,7 +163,16 @@ def test_worker(worker, work):
     # OBJ library reference must be ignored; no sidecar path is ever passed to the OS.
     safe=work/"sidecar.obj";safe.write_bytes(b"mtllib nonexistent/secret.mtl\n"+obj.read_bytes())
     run_model(worker,safe,work/"sidecar.flmesh");n+=1
-    for extra in ({"protocolVersion":4},{"operation":"preview"},{"path":"relative.obj"},{"outputPath":str(work/"wrong.png")},{"outputPath":"relative.flmesh"},{"unexpected":1}):
+    sentinel=work/"secret-test.mtl"
+    sentinel_model=work/"absolute.obj"
+    # Absolute URI points at a *synthetic* MTL next to host's private input.
+    sentinel_model.write_text("mtllib "+sentinel.as_posix()+"\nusemtl secret\n"+obj.read_text(encoding="utf8"),encoding="utf8")
+    run_model(worker,sentinel_model,work/"abs-missing.flmesh",protocolVersion=4)
+    sentinel.write_text("newmtl secret\nKd 1 0 1\n",encoding="utf8")
+    run_model(worker,sentinel_model,work/"abs-present.flmesh",protocolVersion=4)
+    assert (work/"abs-missing.flmesh").read_bytes()==(work/"abs-present.flmesh").read_bytes(), "Assimp followed external MTL path"
+    n+=2
+    for extra in ({"protocolVersion":99},{"operation":"preview"},{"path":"relative.obj"},{"outputPath":str(work/"wrong.png")},{"outputPath":"relative.flmesh"},{"unexpected":1}):
         dest=work/"reject.flmesh";run_model(worker,obj,dest,False,**extra);assert not dest.exists();n+=1
     already=work/"already.flmesh";already.write_bytes(b"do not overwrite")
     run_model(worker,obj,already,False);assert already.read_bytes()==b"do not overwrite";n+=1

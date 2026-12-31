@@ -67,8 +67,8 @@ def manifest(slug):
     if not isinstance(data.get("name"), str) or not data["name"].strip():
         raise ValueError("Missing name: " + slug)
     worker = data.get("worker", {})
-    if worker.get("entry") != "bin/worker.exe" or set(worker) - {"entry", "protocolVersion"} or worker.get("protocolVersion", 1) not in (1, 2, 3):
-        raise ValueError("Worker entry must be bin/worker.exe; protocolVersion must be 1, 2 or 3")
+    if worker.get("entry") != "bin/worker.exe" or set(worker) - {"entry", "protocolVersion"} or worker.get("protocolVersion", 1) not in (1, 2, 3, 4):
+        raise ValueError("Worker entry must be bin/worker.exe; protocolVersion must be 1, 2, 3 or 4")
     seen = set()
     for capability in data.get("capabilities", []):
         kind = capability.get("kind")
@@ -77,8 +77,8 @@ def manifest(slug):
             raise ValueError("Unknown capability kind")
         if set(capability) - {"kind", "id", "label", "extensions", "previewMode"}:
             raise ValueError("Unknown capability fields")
-        if "previewMode" in capability and (kind != "preview" or capability["previewMode"] != "mesh" or worker.get("protocolVersion") != 3):
-            raise ValueError("previewMode mesh requires V3 preview capability")
+        if "previewMode" in capability and (kind != "preview" or capability["previewMode"] != "mesh" or worker.get("protocolVersion") not in (3,4)):
+            raise ValueError("previewMode mesh requires V3/V4 preview capability")
         if not isinstance(cap_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,95}", cap_id):
             raise ValueError("Invalid capability ID")
         identity = (kind, cap_id)
@@ -142,6 +142,10 @@ def licenses(directory: Path, offline: bool):
             active.add(entry)
             pending.extend(nodes[entry]["dependencies"])
     notices = {}
+    native_file = directory / "native-notices.json"
+    native_roots = read_json(native_file) if native_file.is_file() else {}
+    if not isinstance(native_roots, dict):
+        raise ValueError("Invalid native dependency notice configuration")
     listing = ["Third-party Rust crates (source, version and declared license):"]
     for package in sorted((packages[p] for p in active), key=lambda p: (p["name"], p["version"])):
         if not package["source"]:
@@ -154,8 +158,27 @@ def licenses(directory: Path, offline: bool):
             declared = crate_dir / package["license_file"]
             if declared.is_file() and declared not in paths:
                 paths.append(declared)
-        for p in sorted(paths):
-            notices[f"licenses/{key}/{p.name}"] = p.read_bytes()
+        for root in native_roots.get(package["name"], []):
+            target = (crate_dir / root).resolve()
+            if not target.is_relative_to(crate_dir.resolve()) or not target.is_dir():
+                raise ValueError("Missing or invalid vendored native dependency notice root")
+            native = [p for p in target.rglob("*") if p.is_file() and re.match(r"^(LICENSE|LICENCE|COPYING|NOTICE)(?:[._ -].*|$)", p.name, re.I)]
+            if not native:
+                raise ValueError("Vendored native dependency has no license notices")
+            listing.append(f"  Vendored native code notices: {root}")
+            paths.extend(native)
+        for p in sorted(set(paths)):
+            rel = p.resolve().relative_to(crate_dir.resolve()).as_posix() if p.resolve().is_relative_to(crate_dir.resolve()) else p.name
+            notices[f"licenses/{key}/{rel}"] = p.read_bytes()
+    local_notices = directory / "notices"
+    if local_notices.is_dir():
+        for notice in sorted(local_notices.rglob("*")):
+            if notice.is_file():
+                if not notice.resolve().is_relative_to(local_notices.resolve()):
+                    raise ValueError("Native notice path escaped")
+                rel = notice.relative_to(local_notices).as_posix()
+                notices[f"licenses/vendor/{rel}"] = notice.read_bytes()
+                listing.append("Vendored license notice: " + rel)
     notices["THIRD_PARTY.txt"] = ("\n".join(listing) + "\n").encode()
     return notices
 

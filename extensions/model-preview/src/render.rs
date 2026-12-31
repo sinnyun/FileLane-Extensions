@@ -1,158 +1,258 @@
-//! Bounded orthographic CPU renderer, no GPU/driver or external executable.
-//! Depth is computed at every pixel (not a sorted-face approximation).
-use crate::mesh::{Mesh, Vertex};
+//! Windowless three-d preview renderer. The importer and the interactive mesh
+//! exporter remain independent of the GPU. No asset bytes are interpreted as
+//! paths by this layer; textures are bounded decoded pixels from the importer.
+use crate::mesh::{Mesh as Scene, SurfaceMaterial};
 use glam::{Vec2, Vec3};
-const MAX_PIXELS: u64 = 180_000_000;
+use three_d::*;
+#[cfg(windows)]
+#[path = "render/platform.rs"]
+mod platform;
 
-#[derive(Clone, Copy)]
-struct Projected {
-    point: Vec2,
-    z: f32,
-    light: Vec3,
-    color: Vec3,
-}
-
-fn screen(v: Vertex, right: Vec3, up: Vec3, view: Vec3) -> Projected {
-    Projected {
-        point: Vec2::new(v.pos.dot(right), -v.pos.dot(up)),
-        z: v.pos.dot(view),
-        light: v.normal,
-        color: Vec3::from_array(v.color.map(|x| x as f32 / 255.0)),
+pub fn png(mesh: &Scene, max_w: u32, max_h: u32) -> Result<Vec<u8>, String> {
+    #[cfg(windows)]
+    {
+        platform::with_context(|gl| render(gl, mesh, max_w.clamp(1, 1024), max_h.clamp(1, 1024)))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (mesh, max_w, max_h);
+        Err("This preview worker requires Windows D3D11".into())
     }
 }
 
-fn edge(a: Vec2, b: Vec2, p: Vec2) -> f32 {
-    (b - a).perp_dot(p - a)
+fn cv(v: Vec3) -> three_d::Vec3 {
+    vec3(v.x, v.y, v.z)
 }
 
-pub fn png(mesh: &Mesh, max_w: u32, max_h: u32) -> Result<Vec<u8>, String> {
+fn camera(mesh: &Scene, w: u32, h: u32) -> Camera {
     let view = Vec3::new(3.0, 2.1, 3.6).normalize();
     let right = Vec3::Y.cross(view).normalize();
-    let up = view.cross(right).normalize();
-    let light_a = Vec3::new(-0.5, 1.0, 0.65).normalize();
-    let light_b = Vec3::new(0.8, 0.15, -0.4).normalize();
-    // Keep model fitted with padding even for long or tall objects.
-    let (ow, oh) = (max_w.min(1024).max(1), max_h.min(1024).max(1));
-    // Typical file cards need a smooth silhouette. Use 2x samples on small
-    // ordinary meshes and the direct bounded renderer for dense geometry.
+    let up = view.cross(right);
+    let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
+    for v in mesh.triangles.iter().flatten() {
+        let p = Vec2::new(v.pos.dot(right), v.pos.dot(up));
+        lo = lo.min(p);
+        hi = hi.max(p);
+    }
+    let mid = (lo + hi) * 0.5;
+    let span = hi - lo;
+    let height = (span.y.max(span.x * h as f32 / w as f32) / 0.84).max(0.0001);
+    let focus = right * mid.x + up * mid.y;
+    Camera::new_orthographic(
+        Viewport::new_at_origo(w, h),
+        cv(focus + view * 4.0),
+        cv(focus),
+        cv(up),
+        height / 4.0,
+        0.01,
+        10.0,
+    )
+}
+
+fn render(ctx: &Context, mesh: &Scene, ow: u32, oh: u32) -> Result<Vec<u8>, String> {
+    if mesh.triangles.is_empty() {
+        return Err("Model has no triangles".into());
+    }
     let aa = if ow <= 256 && oh <= 256 && mesh.triangles.len() <= 32_000 {
         2
     } else {
         1
     };
     let (w, h) = (ow * aa, oh * aa);
-    let mut min = Vec2::splat(f32::INFINITY);
-    let mut max = Vec2::splat(f32::NEG_INFINITY);
-    for v in mesh.triangles.iter().flatten() {
-        let point = screen(*v, right, up, view).point;
-        min = min.min(point);
-        max = max.max(point);
+    // Group once by material (rather than rescanning the mesh for each draw).
+    let mut grouped = vec![Vec::new(); mesh.materials.len().max(1)];
+    for (i, t) in mesh.triangles.iter().enumerate() {
+        let id = mesh.material_ids.get(i).copied().unwrap_or(0);
+        grouped
+            .get_mut(id)
+            .ok_or("Invalid material reference")?
+            .push(t);
     }
-    let span = (max - min).max(Vec2::splat(1.0e-5));
-    let scale = ((w as f32 * 0.84) / span.x).min((h as f32 * 0.84) / span.y);
-    let middle = (min + max) * 0.5;
-    let offset = Vec2::new(w as f32 / 2.0, h as f32 / 2.0);
-    let px = (w as usize) * (h as usize);
-    let mut image = vec![0u8; px * 4];
-    let mut depth = vec![f32::NEG_INFINITY; px];
-    let mut visited = 0u64;
-    for face in &mesh.triangles {
-        let [mut a, mut b, mut c] = face.map(|v| screen(v, right, up, view));
-        for v in [&mut a, &mut b, &mut c] {
-            v.point = (v.point - middle) * scale + offset;
-        }
-        let area = edge(a.point, b.point, c.point);
-        if area.abs() < 1.0e-6 {
-            continue;
-        }
-        let low = a.point.min(b.point).min(c.point).floor();
-        let high = a.point.max(b.point).max(c.point).ceil();
-        let min_x = (low.x.max(0.0) as u32).min(w - 1);
-        let max_x = (high.x.max(0.0) as u32).min(w - 1);
-        let min_y = (low.y.max(0.0) as u32).min(h - 1);
-        let max_y = (high.y.max(0.0) as u32).min(h - 1);
-        if max_x < min_x || max_y < min_y {
-            continue;
-        }
-        visited += u64::from(max_x - min_x + 1) * u64::from(max_y - min_y + 1);
-        if visited > MAX_PIXELS {
-            return Err("Model too expensive for bounded software preview; use interactive viewer or simplify geometry".into());
-        }
-        for y in min_y..=max_y {
-            for x in min_x..=max_x {
-                let p = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
-                let wa = edge(b.point, c.point, p) / area;
-                let wb = edge(c.point, a.point, p) / area;
-                let wc = 1.0 - wa - wb;
-                if wa < -1.0e-5 || wb < -1.0e-5 || wc < -1.0e-5 {
-                    continue;
-                }
-                let z = a.z * wa + b.z * wb + c.z * wc;
-                let i = y as usize * w as usize + x as usize;
-                if z <= depth[i] {
-                    continue;
-                }
-                depth[i] = z;
-                let mut normal = (a.light * wa + b.light * wb + c.light * wc).normalize_or_zero();
-                // Two-sided surface shading; show thin/open sheets properly.
-                if normal.dot(view) < 0.0 {
-                    normal = -normal;
-                }
-                let diffuse = 0.27
-                    + 0.62 * normal.dot(light_a).max(0.0)
-                    + 0.18 * normal.dot(light_b).max(0.0);
-                let base = a.color * wa + b.color * wb + c.color * wc;
-                let shade = (base * diffuse + Vec3::splat(0.035)).clamp(Vec3::ZERO, Vec3::ONE);
-                image[4 * i..4 * i + 4].copy_from_slice(&[
-                    (shade.x * 255.0) as u8,
-                    (shade.y * 255.0) as u8,
-                    (shade.z * 255.0) as u8,
-                    255,
-                ]);
-            }
-        }
-    }
-    if !image.chunks_exact(4).any(|p| p[3] != 0) {
-        return Err("Model is invisible from the preview camera".into());
-    }
-    if aa == 2 {
-        let mut downsampled = vec![0; ow as usize * oh as usize * 4];
-        for y in 0..oh as usize {
-            for x in 0..ow as usize {
-                let mut sums = [0u32; 3];
-                let mut occupied = 0u32;
-                for dy in 0..2 {
-                    for dx in 0..2 {
-                        let pos = ((y * 2 + dy) * w as usize + x * 2 + dx) * 4;
-                        if image[pos + 3] > 0 {
-                            occupied += 1;
-                            for k in 0..3 {
-                                sums[k] += image[pos + k] as u32;
-                            }
-                        }
-                    }
-                }
-                if occupied > 0 {
-                    let dst = (y * ow as usize + x) * 4;
-                    for k in 0..3 {
-                        downsampled[dst + k] = (sums[k] / occupied) as u8;
-                    }
-                    downsampled[dst + 3] = ((occupied * 255 + 2) / 4) as u8;
-                }
-            }
-        }
-        image = downsampled;
-    }
-    let mut output = Vec::new();
+    // Cache on the GPU by texture id, not per material: repeated textures
+    // cannot multiply the decoded/uploaded memory by the number of materials.
+    let mut textures: Vec<Option<(Texture2DRef, bool)>> = vec![None; mesh.textures.len()];
+    let mut objects = Vec::new();
+    let default = SurfaceMaterial::default();
+    for (id, tris) in grouped
+        .into_iter()
+        .enumerate()
+        .filter(|(_, tris)| !tris.is_empty())
     {
-        let mut enc = png::Encoder::new(&mut output, ow, oh);
+        let m = mesh.materials.get(id).unwrap_or(&default);
+        let vertices = tris.len() * 3;
+        let mut positions = Vec::with_capacity(vertices);
+        let mut normals = Vec::with_capacity(vertices);
+        let mut colors = Vec::with_capacity(vertices);
+        let mut uvs = Vec::with_capacity(vertices);
+        for v in tris.into_iter().flatten() {
+            positions.push(cv(v.pos));
+            normals.push(cv(v.normal));
+            colors.push(Srgba::new(v.color[0], v.color[1], v.color[2], 255));
+            uvs.push(vec2(v.uv[0], v.uv[1]));
+        }
+        let cpu = CpuMesh {
+            positions: Positions::F32(positions),
+            normals: Some(normals),
+            colors: Some(colors),
+            uvs: Some(uvs),
+            ..Default::default()
+        };
+        let tex = match m.base_color_texture {
+            None => None,
+            Some(i) => {
+                let slot = textures.get_mut(i).ok_or("Invalid texture reference")?;
+                if slot.is_none() {
+                    let t = &mesh.textures[i];
+                    let len = (t.width as usize)
+                        .checked_mul(t.height as usize)
+                        .and_then(|n| n.checked_mul(4))
+                        .ok_or("Invalid texture dimensions")?;
+                    if t.width == 0 || t.height == 0 || len != t.rgba.len() {
+                        return Err("Invalid decoded texture".into());
+                    }
+                    let rgba: Vec<[u8; 4]> = t
+                        .rgba
+                        .chunks_exact(4)
+                        .map(|p| [p[0], p[1], p[2], p[3]])
+                        .collect();
+                    let alpha = rgba.iter().any(|px| px[3] < 255);
+                    let mut data = TextureData::RgbaU8(rgba);
+                    data.to_linear_srgb();
+                    let tex = CpuTexture {
+                        data,
+                        width: t.width,
+                        height: t.height,
+                        mipmap: None,
+                        ..Default::default()
+                    };
+                    *slot = Some((Texture2DRef::from_cpu_texture(ctx, &tex), alpha));
+                }
+                slot.clone()
+            }
+        };
+        let [r, g, b, a] = m.base_color;
+        let opaque = a == 255 && !tex.as_ref().is_some_and(|(_, alpha)| *alpha);
+        let cpu_mat = CpuMaterial {
+            albedo: Srgba::new(r, g, b, a),
+            metallic: m.metallic.clamp(0., 1.),
+            roughness: m.roughness.clamp(0.04, 1.),
+            lighting_model: LightingModel::Cook(
+                NormalDistributionFunction::TrowbridgeReitzGGX,
+                GeometryFunction::SmithSchlickGGX,
+            ),
+            ..Default::default()
+        };
+        let mut mat = if opaque {
+            PhysicalMaterial::new_opaque(ctx, &cpu_mat)
+        } else {
+            PhysicalMaterial::new_transparent(ctx, &cpu_mat)
+        };
+        mat.albedo_texture = tex.map(|(handle, _)| handle);
+        // Most content creators leave preview planes single-sided.
+        mat.render_states.cull = Cull::None;
+        if !opaque {
+            // Store premultiplied color and source-over alpha in the transparent
+            // offscreen target. three-d's default transparency preserves the
+            // destination's alpha, which would make transparent models vanish.
+            mat.render_states.blend = Blend::Enabled {
+                source_rgb_multiplier: BlendMultiplierType::SrcAlpha,
+                destination_rgb_multiplier: BlendMultiplierType::OneMinusSrcAlpha,
+                source_alpha_multiplier: BlendMultiplierType::One,
+                destination_alpha_multiplier: BlendMultiplierType::OneMinusSrcAlpha,
+                rgb_equation: BlendEquationType::Add,
+                alpha_equation: BlendEquationType::Add,
+            };
+        }
+        objects.push(Gm::new(three_d::Mesh::new(ctx, &cpu), mat));
+    }
+    let color = Texture2D::new_empty::<[u8; 4]>(
+        ctx,
+        w,
+        h,
+        Interpolation::Nearest,
+        Interpolation::Nearest,
+        None,
+        Wrapping::ClampToEdge,
+        Wrapping::ClampToEdge,
+    );
+    let depth = DepthTexture2D::new::<f32>(ctx, w, h, Wrapping::ClampToEdge, Wrapping::ClampToEdge);
+    let target = RenderTarget::new(color.as_color_target(None), depth.as_depth_target());
+    let cam = camera(mesh, w, h);
+    let mut ambient = AmbientLight::new(ctx, 0.58, Srgba::WHITE);
+    if mesh.materials.iter().any(|m| m.metallic > 0.01) {
+        // Plain ambient contributes no light to a pure metal. A tiny bounded
+        // neutral studio environment gives metals reflections without fetching
+        // an HDRI or inventing emissive colors on the user's material.
+        let face = |c: [u8; 4]| CpuTexture {
+            data: TextureData::RgbaU8(vec![c; 16]),
+            width: 4,
+            height: 4,
+            mipmap: None,
+            ..Default::default()
+        };
+        let panels = [
+            [160, 174, 190, 255],
+            [54, 58, 66, 255],
+            [255, 250, 241, 255],
+            [36, 36, 38, 255],
+            [180, 184, 190, 255],
+            [78, 85, 93, 255],
+        ]
+        .map(face);
+        let env = TextureCubeMap::new(
+            ctx, &panels[0], &panels[1], &panels[2], &panels[3], &panels[4], &panels[5],
+        );
+        ambient.environment = Some(Environment::new_with_options(
+            ctx,
+            &env,
+            EnvironmentOptions {
+                irradiance_map_size: 4,
+                irradiance_sample_count: 16,
+                prefilter_map_size: 16,
+                prefilter_map_max_mip_levels: 5,
+                prefilter_sample_count: 32,
+                brdf_map_size: 32,
+                brdf_sample_count: 64,
+                ..Default::default()
+            },
+        ));
+    }
+    let key = DirectionalLight::new(ctx, 2.8, Srgba::WHITE, vec3(0.5, -1.0, -0.65));
+    let fill = DirectionalLight::new(ctx, 1.0, Srgba::WHITE, vec3(-0.8, -0.15, 0.4));
+    target
+        .clear(ClearState::color_and_depth(0., 0., 0., 0., 1.))
+        .render(&cam, &objects, &[&ambient, &key, &fill]);
+    let image = target.read_color::<[u8; 4]>();
+    // Resolve SSAA then unpremultiply exactly once for a straight-alpha PNG.
+    let mut rgba = Vec::with_capacity((ow * oh * 4) as usize);
+    for y in 0..oh {
+        for x in 0..ow {
+            let mut s = [0u32; 4];
+            for dy in 0..aa {
+                for dx in 0..aa {
+                    let p = image[((y * aa + dy) * w + x * aa + dx) as usize];
+                    for i in 0..4 {
+                        s[i] += p[i] as u32;
+                    }
+                }
+            }
+            for c in &s[..3] {
+                rgba.push(if s[3] > 0 {
+                    ((c * 255 + s[3] / 2) / s[3]).min(255) as u8
+                } else {
+                    0
+                });
+            }
+            rgba.push(((s[3] + aa * aa / 2) / (aa * aa)) as u8);
+        }
+    }
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, ow, oh);
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);
-        enc.set_compression(png::Compression::Fast);
-        enc.write_header()
-            .map_err(|e| e.to_string())?
-            .write_image_data(&image)
-            .map_err(|e| e.to_string())?;
+        let mut writer = enc.write_header().map_err(|e| e.to_string())?;
+        writer.write_image_data(&rgba).map_err(|e| e.to_string())?;
     }
-    Ok(output)
+    Ok(out)
 }

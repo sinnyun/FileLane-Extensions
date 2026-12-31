@@ -74,8 +74,20 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           rustup show
+          if ($env:EXTENSION -eq 'model-preview') {
+            $llvm = @("$env:ProgramFiles\LLVM\bin", "$env:LLVM_PATH\bin", "$env:LLVM_PATH") |
+              Where-Object { $_ -and (Test-Path (Join-Path $_ 'libclang.dll')) } | Select-Object -First 1
+            if (!$llvm) {
+              choco install llvm --version=18.1.8 --no-progress -y
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              $llvm = "$env:ProgramFiles\LLVM\bin"
+            }
+            if (!(Test-Path (Join-Path $llvm 'libclang.dll'))) { throw 'LLVM libclang.dll not available' }
+            $env:LIBCLANG_PATH = $llvm
+          }
           python scripts/extensions.py build $env:EXTENSION --github-repository $env:REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:EXTENSION -eq 'model-preview') { $env:FILELANE_MODEL_PREVIEW_FORCE_WARP = '1' }
           python scripts/check_packages.py $env:EXTENSION
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
