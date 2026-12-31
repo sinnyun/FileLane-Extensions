@@ -1,4 +1,60 @@
 {
   "schemaVersion": 1,
-  "extensions": []
+  "extensions": [
+    {
+      "id": "io.filelane.extensions.file-integrity",
+      "name": "文件完整性与校验",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "5937582deac7e31695ae46f38f304a210f90a62cf5c29bf82e0b05e2e52d9354",
+      "sizeBytes": 274319,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/file-integrity-v1.0.0/io.filelane.extensions.file-integrity-1.0.0-windows-x86_64.zip",
+      "tag": "file-integrity-v1.0.0",
+      "asset": "io.filelane.extensions.file-integrity-1.0.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.pnm",
+      "name": "Netpbm 位图预览",
+      "version": "1.1.0",
+      "platform": "windows-x86_64",
+      "sha256": "1118a79480d9ba38634b692b1d7ed72ba4a8737ecfa3c9d3c13a6da07428a28f",
+      "sizeBytes": 440421,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/pnm-renderer-v1.1.0/io.filelane.extensions.pnm-1.1.0-windows-x86_64.zip",
+      "tag": "pnm-renderer-v1.1.0",
+      "asset": "io.filelane.extensions.pnm-1.1.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.svg",
+      "name": "SVG 矢量渲染",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "3f01e35c447a577e5ca0840f9141612d51afb7f1b79025c09a972bd66837398c",
+      "sizeBytes": 1385743,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/svg-renderer-v1.0.0/io.filelane.extensions.svg-1.0.0-windows-x86_64.zip",
+      "tag": "svg-renderer-v1.0.0",
+      "asset": "io.filelane.extensions.svg-1.0.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.text-lens",
+      "name": "文本分析与 JSON 检查",
+      "version": "1.1.0",
+      "platform": "windows-x86_64",
+      "sha256": "de89d935312a242018a59424d0c829ddcd08f4be1190a398c5943d2c55caacc3",
+      "sizeBytes": 233650,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/text-lens-v1.1.0/io.filelane.extensions.text-lens-1.1.0-windows-x86_64.zip",
+      "tag": "text-lens-v1.1.0",
+      "asset": "io.filelane.extensions.text-lens-1.1.0-windows-x86_64.zip"
+    },
+    {
+      "id": "io.filelane.extensions.waveform",
+      "name": "WAV 波形与音频属性",
+      "version": "1.0.0",
+      "platform": "windows-x86_64",
+      "sha256": "0208a380ab9002c769274aa92666f227d0d8470fe9f0654663f269c2baaf0ba9",
+      "sizeBytes": 680854,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/waveform-v1.0.0/io.filelane.extensions.waveform-1.0.0-windows-x86_64.zip",
+      "tag": "waveform-v1.0.0",
+      "asset": "io.filelane.extensions.waveform-1.0.0-windows-x86_64.zip"
+    }
+  ]
 }
