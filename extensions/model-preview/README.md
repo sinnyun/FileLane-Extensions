@@ -27,7 +27,7 @@ FileLane 需要支持 V4 丰富模型协议版本。V3 `FLMESH01` 的简化顶�
 
 ## Windows 开发、构建与授权
 
-Rust 1.94.1、MSVC C++17、CMake ≥3.22、Python 3.12、LLVM/libclang.dll（仅 mozangle 构建时生成绑定）。当前本地已有完整 MSVC 环境可指定 Ninja，官方 CI 使用 Windows 构建机自带 LLVM 和 MSVC。Libclang **不是用户运行时依赖**。Assimp 和 ANGLE 静态构建，包内附 Rust crate 许可证、Assimp 与 ANGLE 上游 vendored 原生第三方许可证以及固定上游绑定许可文本。
+Rust 1.94.1、MSVC C++17、CMake ≥3.22、Python 3.12、LLVM/libclang.dll（仅 mozangle 构建时生成绑定）。当前本地已有完整 MSVC 环境可指定 Ninja，官方 CI 为该扩展固定 [GitHub Windows Server 2022 runner](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md)（Visual Studio 2022、LLVM20.1.8，Ninja），避免最新 VS 的 STL 头文件与较旧 clang 生成绑定不匹配。发布原生构建缓存按依赖锁文件隔离。Libclang **不是用户运行时依赖**。Assimp 和 ANGLE 静态构建，包内附 Rust crate 许可证、Assimp 与 ANGLE 上游 vendored 原生第三方许可证以及固定上游绑定许可文本。
 
 ```powershell
 # 仅开发者首次编译需要 LLVM；已有 LLVM 时设置其 bin 路径。

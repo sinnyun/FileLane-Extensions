@@ -59,7 +59,10 @@ jobs:
   build:
     if: needs.plan.outputs.has_work == 'true'
     needs: plan
-    runs-on: windows-latest
+    # The vendored ANGLE bindgen parser uses MSVC C++ headers. Pin the
+    # official Windows 2022 image (VS2022 + LLVM20), rather than uncoordinated
+    # latest VS2026 headers which require Clang >=22.
+    runs-on: ${{ matrix.slug == 'model-preview' && 'windows-2022' || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -67,6 +70,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - if: matrix.slug == 'model-preview'
+        name: Cache native 3D build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            D:\flt\model-preview
+            ~/.cargo/registry
+          key: model-native-win2022-v1-${{ hashFiles('extensions/model-preview/Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            model-native-win2022-v1-
       - name: Compile package independently
         shell: pwsh
         env:
@@ -78,16 +91,17 @@ jobs:
             $llvm = @("$env:ProgramFiles\LLVM\bin", "$env:LLVM_PATH\bin", "$env:LLVM_PATH") |
               Where-Object { $_ -and (Test-Path (Join-Path $_ 'libclang.dll')) } | Select-Object -First 1
             if (!$llvm) {
-              choco install llvm --version=18.1.8 --no-progress -y
+              choco install llvm --version=20.1.8 --no-progress -y
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
               $llvm = "$env:ProgramFiles\LLVM\bin"
             }
             if (!(Test-Path (Join-Path $llvm 'libclang.dll'))) { throw 'LLVM libclang.dll not available' }
             $env:LIBCLANG_PATH = $llvm
+            & (Join-Path $llvm 'clang.exe') --version
             # The hosted Visual Studio generator's FileTracker breaks on deep
             # CMake scratch paths. Use installed VS developer tools with Ninja.
             $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-            $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            $vs = & $vswhere -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
             if (!$vs) { throw 'MSVC x64 build tools not available' }
             $devshell = Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1'
             & $devshell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
