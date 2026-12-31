@@ -15,13 +15,13 @@
     {
       "id": "io.filelane.extensions.model-preview",
       "name": "3D 模型查看与缩略图",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "platform": "windows-x86_64",
-      "sha256": "6a8571b9b3096a33ed39bc925ae2d50ce25aa11a710e6dda215f43cdf74d5abc",
-      "sizeBytes": 5585129,
-      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/model-preview-v1.1.0/io.filelane.extensions.model-preview-1.1.0-windows-x86_64.zip",
-      "tag": "model-preview-v1.1.0",
-      "asset": "io.filelane.extensions.model-preview-1.1.0-windows-x86_64.zip"
+      "sha256": "f58da01ee579a7e151af4db081094c348b70bf3ddd49e486c58c448ac9fa43ba",
+      "sizeBytes": 5580498,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/model-preview-v1.1.1/io.filelane.extensions.model-preview-1.1.1-windows-x86_64.zip",
+      "tag": "model-preview-v1.1.1",
+      "asset": "io.filelane.extensions.model-preview-1.1.1-windows-x86_64.zip"
     },
     {
       "id": "io.filelane.extensions.pnm",
