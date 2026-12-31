@@ -72,3 +72,4 @@ FileLane 内置官方仓库 `sinnyun/FileLane-Extensions`。进入 **设置 → 
 [首次正式上线与在线升级验收](docs/DISTRIBUTION.md)
 
 [Windows 本地验收及版本更新证据](docs/LOCAL_ACCEPTANCE.md)：真实 ZIP/PNG、独立构建耗时、回归测试及 SHA256。
+[3D 模型扩展发布与性能验收](docs/model-preview-acceptance.md)

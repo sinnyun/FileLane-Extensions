@@ -1,0 +1,33 @@
+# 3D 独立扩展验收
+
+## 发布验证
+
+- 版本 1.0.0；源代码提交 `8c23425`，[正式 Release](https://github.com/sinnyun/FileLane-Extensions/releases/tag/model-preview-v1.0.0)。
+- [真实 Windows CI](https://github.com/sinnyun/FileLane-Extensions/actions/runs/52977308288)：六个扩展独立 build 与验收成功；只发布新增 3D 扩展；其他五个已发行版本未重新发布。
+- 在线目录自动写回 `d4f6977`，共六项。实际匿名请求目录，再从该版本 URL 下载 ZIP，628,044 bytes，SHA-256 `c1f6188a9466a7e39090817c843968cd5b095462a38b0e14a2c0dd68a1d4057e` 校验通过。
+- 本地重新编译的 1.0.0 ZIP 与 CI 官方版本的摘要不同。官方 Release 字节固定；请使用在线源安装，不要把本机同版本构建当官方包。
+
+## 独立 worker 测试
+
+运行于真实 Windows（100% 合成测试模型，未读取用户项目文件）。48 项：原生 EXE 对 OBJ / 二进制 STL / ASCII STL / GLB / 内嵌 glTF 生成真实 PNG 缩略图、预览、FLMESH 网格；检查模型三角形数、材质颜色、父子节点变换与尺寸、像素透明度、抗锯齿；拒绝空模型/非有限坐标/越限/循环/外部 buffer/非法协议/输出覆盖。发布计划 9/9。
+
+```powershell
+.\build.bat build model-preview --offline --catalog
+python scripts/check_packages.py model-preview
+python scripts/test_release_planning.py
+python docs/benchmark-model-preview.py
+```
+
+## 小型与密集模型性能
+
+本机三次冷启动 worker 中位数（包含 EXE 启动、解析、编码与临时文件写入；不含宿主缓存和 WebGL）：
+
+合成球面，3,881,660 bytes OBJ，99,320 非退化三角形。
+
+| 操作 | 中位 ms | 三次 ms | 输出 bytes |
+| --- | ---: | --- | ---: |
+| 256×256 PNG 缩略图 | 90.0 | 88.8 / 90.3 / 90.0 | 40,088 |
+| 640×480 PNG 预览 | 97.4 | 93.9 / 97.4 / 98.4 | 100,611 |
+| V3 网格 | 95.9 | 85.8 / 95.9 / 97.2 | 8,342,892 |
+
+小型 OBJ/STL/GLB/glTF 模型 PNG 单次约 27–64ms。性能仅代表这些测试样本及该机器，不声称所有模型、显卡或系统相同。静态三角网格，不提供完整材质贴图或动画渲染；格式/资源上限见 [插件 README](../extensions/model-preview/README.md)。
