@@ -269,3 +269,6 @@ pub fn run_extension(
         _ => Err("Unsupported protocol version".into()),
     }));
 }
+
+/// Bounded V3 model mesh protocol.
+pub mod model;

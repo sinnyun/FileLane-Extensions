@@ -67,16 +67,18 @@ def manifest(slug):
     if not isinstance(data.get("name"), str) or not data["name"].strip():
         raise ValueError("Missing name: " + slug)
     worker = data.get("worker", {})
-    if worker.get("entry") != "bin/worker.exe" or set(worker) - {"entry", "protocolVersion"} or worker.get("protocolVersion", 1) not in (1, 2):
-        raise ValueError("Worker entry must be bin/worker.exe; protocolVersion must be 1 or 2")
+    if worker.get("entry") != "bin/worker.exe" or set(worker) - {"entry", "protocolVersion"} or worker.get("protocolVersion", 1) not in (1, 2, 3):
+        raise ValueError("Worker entry must be bin/worker.exe; protocolVersion must be 1, 2 or 3")
     seen = set()
     for capability in data.get("capabilities", []):
         kind = capability.get("kind")
         cap_id = capability.get("id", kind)
         if kind not in {"thumbnail", "preview", "tool", "inspector", "background"}:
             raise ValueError("Unknown capability kind")
-        if set(capability) - {"kind", "id", "label", "extensions"}:
+        if set(capability) - {"kind", "id", "label", "extensions", "previewMode"}:
             raise ValueError("Unknown capability fields")
+        if "previewMode" in capability and (kind != "preview" or capability["previewMode"] != "mesh" or worker.get("protocolVersion") != 3):
+            raise ValueError("previewMode mesh requires V3 preview capability")
         if not isinstance(cap_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,95}", cap_id):
             raise ValueError("Invalid capability ID")
         identity = (kind, cap_id)

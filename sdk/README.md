@@ -1,10 +1,10 @@
 # FileLane 外部扩展 SDK
 
-外部 EXE 与 FileLane 的 Cordis 宿主/子实例内部解耦；独立扩展版本和协议版本互不绑定。支持旧 V1 媒体相同接口，以及新增 V2 多文件只读报告。同一 worker 可以兼容两种协议。
+外部 EXE 与 FileLane 的 Cordis 宿主/子实例内部解耦；独立扩展版本和协议版本互不绑定。支持 V1 媒体、V2 多文件只读报告、V3 中性三角形网格。同一 worker 可以兼容多种协议。
 
 ## 包清单
 
-ZIP 根目录：UTF-8 `manifest.json`、`bin/worker.exe`（Windows x64 原生 EXE）、可选许可证等。包内路径必须相对，不能使用 ..、绝对路径或链接。清单 schemaVersion 仍为 1。仅媒体旧包无需 worker.protocolVersion；声明可运行的非媒体能力必须注明 2：
+ZIP 根目录：UTF-8 `manifest.json`、`bin/worker.exe`（Windows x64 原生 EXE）、可选许可证等。包内路径必须相对，不能使用 ..、绝对路径或链接。清单 schemaVersion 仍为 1。仅媒体旧包无需 worker.protocolVersion；声明可运行的非媒体能力必须注明 2 或更高：
 
 ```json
 {
@@ -77,3 +77,5 @@ fn main() { run_report(inspect); }
 - 不需要主程序源码、GUI 或 Electron，也不强制 Rust。原生 EXE 仍在宿主的受限运行模式中执行，不代表绝对隔离；只安装信任的包，并核对 SHA256。
 
 工作流与测试见 [仓库说明](../README.md)；[多模式真实验收](../docs/MULTIMODE_ACCEPTANCE.md)。
+
+[V3 通用交互模型协议](MODEL.md)

@@ -1,0 +1,18 @@
+[package]
+name = "filelane-model-preview-worker"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+filelane-extension-sdk = { path = "../../sdk/rust" }
+tobj = "=4.0.3"
+stl_io = "=0.8.5"
+gltf = { version = "=1.4.1", default-features = false, features = ["utils"] }
+glam = "=0.30.9"
+base64 = "=0.22.1"
+png = "=0.17.16"
+serde_json = "1"
+
+[profile.release]
+strip = true

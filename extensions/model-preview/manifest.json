@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "io.filelane.extensions.model-preview",
+  "name": "3D 模型查看与缩略图",
+  "version": "1.0.0",
+  "description": "OBJ/STL/GLB/内嵌 glTF 模型：真实三维光照缩略图、交互旋转缩放及网格属性。",
+  "worker": {
+    "entry": "bin/worker.exe",
+    "protocolVersion": 3
+  },
+  "capabilities": [
+    {
+      "kind": "thumbnail",
+      "extensions": [
+        "obj",
+        "stl",
+        "glb",
+        "gltf"
+      ]
+    },
+    {
+      "kind": "preview",
+      "previewMode": "mesh",
+      "extensions": [
+        "obj",
+        "stl",
+        "glb",
+        "gltf"
+      ]
+    },
+    {
+      "kind": "inspector",
+      "id": "model-metadata",
+      "label": "3D 网格属性",
+      "extensions": [
+        "obj",
+        "stl",
+        "glb",
+        "gltf"
+      ]
+    }
+  ]
+}

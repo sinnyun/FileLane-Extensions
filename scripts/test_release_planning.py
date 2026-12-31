@@ -103,6 +103,21 @@ class PlanningTest(unittest.TestCase):
         ext.write_json(path,prior)
         with self.assertRaisesRegex(ValueError,"Duplicate capability"):
             ext.manifest("alpha")
+    def test_v3_model_preview(self):
+        p = ext.EXTENSIONS/"alpha"/"manifest.json"
+        d = ext.read_json(p)
+        d["capabilities"][0]={"kind":"preview","previewMode":"mesh","extensions":["obj"]}
+        ext.write_json(p,d)
+        with self.assertRaisesRegex(ValueError,"V3"):
+            ext.manifest("alpha")
+        d["worker"]["protocolVersion"]=3
+        ext.write_json(p,d)
+        self.assertEqual(ext.manifest("alpha")[0],d)
+        d["capabilities"][0]["kind"]="thumbnail"
+        ext.write_json(p,d)
+        with self.assertRaisesRegex(ValueError,"V3"):
+            ext.manifest("alpha")
+
     def test_release_catalog_version_and_other_entries(self):
         catalog = ext.ROOT/"catalog.json"
         def entry(slug, version, token, published=False):

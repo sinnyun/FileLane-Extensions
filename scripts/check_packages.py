@@ -41,7 +41,7 @@ def main():
             if any(c["kind"] in ("thumbnail","preview") for c in capabilities):
                 count += test_protocol(worker, slug, sample, work)
             reports = [c for c in capabilities if c["kind"] in ("tool","inspector","background")]
-            if manifest["worker"].get("protocolVersion",1) == 2 and reports:
+            if manifest["worker"].get("protocolVersion",1) >= 2 and reports:
                 count += test_report_protocol(worker, slug, sample, work, reports[0])
         update = getattr(module, "test_update", None)
         if args.update and update:
