@@ -74,6 +74,17 @@ class PlanningTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             ext.plan(second,third)
 
+    def test_reconcile_unpublished_and_verify_only(self):
+        catalog = ext.ROOT / "catalog.json"
+        ext.write_json(catalog, {"schemaVersion": 1, "extensions": [{"id":"io.filelane.alpha","version":"1.0.0"}]})
+        # No changed file in the immediate diff: an earlier publish was skipped.
+        self.assertEqual(ext.plan(self.first,self.first,reconcile=True)["include"],
+                         [{"slug":"beta","version":"1.0.0","publish":True}])
+        self.assertFalse(any(x["publish"] for x in ext.plan("",self.first,manual=True,verify_only=True)["include"]))
+        self.m("alpha","1.1.0")
+        second = self.commit()
+        self.assertEqual([x["slug"] for x in ext.plan(second,second,reconcile=True)["include"]], ["alpha","beta"])
+
     def test_v2_capabilities_and_legacy_manifest(self):
         path = ext.EXTENSIONS/"alpha"/"manifest.json"
         prior = ext.read_json(path)

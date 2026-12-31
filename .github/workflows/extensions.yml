@@ -9,6 +9,10 @@ on:
         description: Rebuild and retry publishing only this extension directory (blank = all)
         type: string
         required: false
+      verify_only:
+        description: Build and test without publishing any release
+        type: boolean
+        default: false
   pull_request:
     paths: ['extensions/**', 'sdk/**', 'scripts/**', 'rust-toolchain.toml', '.github/workflows/extensions.yml']
 
@@ -28,16 +32,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - id: plan
         shell: pwsh
         env:
           EVENT_BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
           MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           CHOSEN: ${{ inputs.slug }}
+          RECONCILE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
         run: |
           $arguments = @('scripts/extensions.py','plan')
           if ($env:EVENT_BASE) { $arguments += @('--base',$env:EVENT_BASE) }
           if ($env:MANUAL -eq 'true') { $arguments += '--manual' }
+          if ($env:RECONCILE -eq 'true') { $arguments += '--reconcile' }
+          if ($env:VERIFY_ONLY -eq 'true') { $arguments += '--verify-only' }
           if ($env:CHOSEN) { $arguments += @('--slug',$env:CHOSEN) }
           $matrix = python @arguments
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -55,6 +65,8 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - name: Compile package independently
         shell: pwsh
         env:
@@ -110,7 +122,7 @@ jobs:
             $priorHash = (Get-FileHash -LiteralPath (Join-Path 'prior' $entry.asset) -Algorithm SHA256).Hash.ToLower()
             if ($priorHash -ne $hash) { throw 'Published version is immutable; increment the extension version if its bytes changed.' }
           } else {
-            gh release create $entry.tag $zip "$zip.sha256" --target $env:COMMIT --title "$($entry.name) $($entry.version)" --notes "Independent Windows x86_64 extension for FileLane, protocol 1. SHA256: $hash"
+            gh release create $entry.tag $zip "$zip.sha256" --target $env:COMMIT --title "$($entry.name) $($entry.version)" --notes "Independent Windows x86_64 extension for FileLane. SHA256: $hash"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - if: matrix.publish
@@ -136,6 +148,8 @@ jobs:
           path: published
           merge-multiple: false
         continue-on-error: true
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - name: Merge only successfully published versions into catalog
         shell: pwsh
         env:

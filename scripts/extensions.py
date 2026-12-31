@@ -211,7 +211,7 @@ def build(slug, offline=False, use_catalog=False, repository=None):
     }
     write_json(package_dir / f'{data["version"]}.entry.json', fragment)
     if use_catalog:
-        merge_entries(ROOT / "catalog.json", [fragment])
+        merge_entries(DIST / "catalog.json", [fragment])  # Developer builds never advertise unpublished packages.
     print(json.dumps(fragment, ensure_ascii=True))
     return package
 
@@ -223,7 +223,7 @@ def get_git_json(revision, slug):
         return None
 
 
-def plan(base, head, manual=False, chosen=None):
+def plan(base, head, manual=False, chosen=None, reconcile=False, verify_only=False):
     slugs = list_slugs()
     ids = [manifest(slug)[0]["id"] for slug in slugs]
     if len(set(ids)) != len(ids):
@@ -245,8 +245,22 @@ def plan(base, head, manual=False, chosen=None):
         diff = run("git", "diff", "--name-only", "-z", base, head, capture=True).stdout.split("\0")
         shared = any(item.startswith(("sdk/", "scripts/", ".github/workflows/")) or item == "rust-toolchain.toml" for item in diff)
         changed = [slug for slug in slugs if shared or any(item.startswith(f"extensions/{slug}/") for item in diff)]
+    # GitHub concurrency may skip a pending run. Reconcile against the *published*
+    # index, not only the triggering commit, so a skipped new extension/version
+    # is picked up on the next main push. Never rewrite existing release bytes.
+    unpublished = set()
+    if reconcile:
+        catalog = read_json(ROOT / "catalog.json")
+        if catalog.get("schemaVersion") != 1:
+            raise ValueError("Unsupported published catalog schema")
+        published = {entry["id"]: entry for entry in catalog["extensions"]}
+        for slug in slugs:
+            data, _ = manifest(slug)
+            entry = published.get(data["id"])
+            if not entry or version_number(entry["version"]) < version_number(data["version"]):
+                unpublished.add(slug)
     result = []
-    for slug in changed:
+    for slug in sorted(set(changed) | unpublished):
         data, _ = manifest(slug)
         prior = None if empty_base or unknown_base else get_git_json(base, slug)
         if prior and prior["id"] != data["id"]:
@@ -255,7 +269,7 @@ def plan(base, head, manual=False, chosen=None):
             raise ValueError("Independent release version cannot decrease: " + slug)
         result.append({
             "slug": slug, "version": data["version"],
-            "publish": bool(manual or (not unknown_base and (not prior or data["version"] != prior["version"]))),
+            "publish": not verify_only and bool(manual or slug in unpublished or (not unknown_base and (not prior or data["version"] != prior["version"]))),
         })
     return {"include": result}
 
@@ -276,6 +290,8 @@ def main():
     cmd.add_argument("--head", default="HEAD")
     cmd.add_argument("--manual", action="store_true")
     cmd.add_argument("--slug")
+    cmd.add_argument("--reconcile", action="store_true")
+    cmd.add_argument("--verify-only", action="store_true")
     cmd = sub.add_parser("merge-catalog")
     cmd.add_argument("fragments", type=Path, nargs="+")
     args = parser.parse_args()
@@ -291,7 +307,7 @@ def main():
         for slug in slugs:
             build(slug, args.offline, args.catalog, args.github_repository)
     elif args.command == "plan":
-        print(json.dumps(plan(args.base, args.head, args.manual, args.slug), separators=(",", ":")))
+        print(json.dumps(plan(args.base, args.head, args.manual, args.slug, args.reconcile, args.verify_only), separators=(",", ":")))
     else:
         entries = [read_json(p) for pattern in args.fragments for p in ([pattern] if pattern.is_file() else sorted(pattern.rglob("*.entry.json")))]
         if not entries:
