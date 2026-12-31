@@ -2,6 +2,8 @@
 
 本仓库独立于 FileLane 主程序。每个扩展是可单独开发、构建、打包和版本发布的原生 Windows x64 EXE；**不在主程序里写文件格式特判，也不依赖主程序重新编译**。
 
+官方入口：[仓库](https://github.com/sinnyun/FileLane-Extensions) · [所有扩展版本](https://github.com/sinnyun/FileLane-Extensions/releases) · [客户端发布目录](https://raw.githubusercontent.com/sinnyun/FileLane-Extensions/main/catalog.json)。
+
 ## 当前五个可直接安装的扩展
 
 | 扩展（稳定 ID） | 文件格式 | 能力 |
@@ -65,5 +67,7 @@ GitHub Actions 检查提交的实际目录差异。仅变更 `extensions/xxx/` �
 
 FileLane 内置官方仓库 `sinnyun/FileLane-Extensions`。进入 **设置 → 功能扩展**，刷新仓库即可发现新扩展或新版本，选择安装／更新后再按需启用；没有网络也可以从本地 ZIP 安装。发布时先上传各自独立的版本包，再写入主分支索引；只提交源代码但不提升版本，不会给现有用户推送更新。手动运行 Actions 时可勾选 `verify_only` 只构建和验收，不创建或替换 Release。
 
+
+[首次正式上线与在线升级验收](docs/DISTRIBUTION.md)
 
 [Windows 本地验收及版本更新证据](docs/LOCAL_ACCEPTANCE.md)：真实 ZIP/PNG、独立构建耗时、回归测试及 SHA256。
