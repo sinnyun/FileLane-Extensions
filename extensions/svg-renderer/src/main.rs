@@ -1,3 +1,4 @@
+mod fonts;
 use filelane_extension_sdk::{run, Request};
 use resvg::{tiny_skia, usvg};
 use std::sync::{atomic::{AtomicBool, Ordering}, Arc};
@@ -20,7 +21,7 @@ fn render(req: &Request) -> Result<Vec<u8>, String> {
         flag.store(true, Ordering::Relaxed);
         None
     });
-    options.fontdb_mut().load_system_fonts();
+    fonts::configure(&mut options);
     let tree = usvg::Tree::from_str(xml.trim_start_matches('\u{feff}'), &options).map_err(|e| format!("Invalid SVG: {e}"))?;
     if blocked.load(Ordering::Relaxed) {
         return Err("External or embedded image references are unsupported in this static-vector renderer".into());
