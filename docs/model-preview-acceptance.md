@@ -56,3 +56,10 @@ python docs/benchmark-model-preview.py
 ## 冷启动阶段诊断与 1.1.1 速度优化
 
 隔离计时源码副本，四次中位 ms。RTX 小 OBJ：整个进程 469.5，Assimp 3.8，ANGLE Context 316.4，shader/draw/readback 63.1，编码 1.0。相同小模型强制 WARP 170.1、ANGLE 32.1。99,320 面 RTX 681.9、Assimp 175.9、ANGLE 311.8；WARP 417.2、Assimp 182.1、ANGLE 36.4。未修改 1.1.0 正式字节。结论瓶颈主要为每进程硬件上下文启动，非 PNG 压缩。1.1.1 根据低倍缩略图任务、几何/纹理/材质以及投影覆盖程度选用低冷启动成本后端；保留实际 PBR shader，缓存与 V4 协议不变。[详见双档策略实测及可复现方法](model-preview-tier-benchmark.md)。
+
+
+## 1.1.1 正式独立发布
+
+[正式自动 CI](https://github.com/sinnyun/FileLane-Extensions/actions/runs/52987259632) 全部成功。此次只构建 3D 模块，恢复 1.1.0 原生依赖缓存（258,575,743 bytes，VS2022/Ninja/LLVM 同工具链）；云日志只有 worker 自身 Rust 编译，Cargo release 15.32s，包内 83 项验证 PASS，build job 合计 1m51s。未重新编译主程序、其他扩展或 Assimp/ANGLE，1.1.0 首次完整云 build job 10m50s。1.1.1 [官方 Release](https://github.com/sinnyun/FileLane-Extensions/releases/tag/model-preview-v1.1.1) 随目录 commit `a8000c4` 上线；匿名回下载 5,580,498 bytes，SHA256 `f58da01ee579a7e151af4db081094c348b70bf3ddd49e486c58c448ac9fa43ba`。包完整 CRC 和 manifest V4 校验通过。保留 1.1.0 与 1.0.0 历史发行版。
+
+Windows 原生工具链踩坑复盘：使用 GitHub 官方 Windows 2022 runner（VS2022/LLVM20.1.8）及 Ninja，短独立 Cargo target；`CLANG_PATH`、`LIBCLANG_PATH` 与 `BINDGEN_EXTRA_CLANG_ARGS` 必须来自同一份 LLVM 安装，避免 Microsoft VS 较新 STL 与不同版本 clang resource headers 混用。工作流先执行 `scripts/check_clang_pair.py` 的真实 Clang driver 和 libclang 语法预检，再编译 C++。这些只影响开发/构建，不是应用运行时要求。
