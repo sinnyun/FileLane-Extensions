@@ -1,4 +1,4 @@
-# 3D 模型查看与缩略图 · 1.1.0
+# 3D 模型查看与缩略图 · 1.1.1
 
 独立 Windows x64 worker。此次从小型分格式 parser + 手写 CPU 光照迁移到成熟库：**Assimp 6.0.6** 负责统一模型导入、细分三角面与法线；**three-d 0.19.0** 负责 offscreen 光照、材质、深度缓冲及纹理渲染。使用 Rust 绑定 [asset-importer 0.9.0](https://github.com/Latias94/asset-importer)（vendored [Assimp 6.0.6](https://github.com/assimp/assimp/releases/tag/v6.0.6)），与 russimp 属同类 Assimp 绑定；选择前者是由于当前维护版本提供明确的自定义内存文件系统与静态 C++ 绑定，Windows 端无须用户单独安装 assimp DLL。不是继续用自写格式解析或依赖 Blender。
 
@@ -20,7 +20,7 @@
 
 FileLane 需要支持 V4 丰富模型协议版本。V3 `FLMESH01` 的简化顶点色回退仍在 worker 接口中保留，但旧版主程序不识别 V4 manifest；旧 1.0.0 发布包保持不变。主程序交互数据由 V4 FLMESH02 自动适配，模型生成和材料解析不会按每种新格式修改 UI。缩略图和 PNG 材质预览继续使用既有 V1 接口；V2 检查器给出真实三角形、顶点数、单位边界、材质与内嵌/缺失贴图数量。
 
-- [three-d](https://github.com/asny/three-d) + [mozangle](https://github.com/servo/mozangle) 静态 ANGLE D3D11，优先硬件 GPU、失败时 WARP，不打开桌面窗口，不搜索浏览器安装目录；
+- [three-d](https://github.com/asny/three-d) + [mozangle](https://github.com/servo/mozangle) 静态 ANGLE D3D11，普通低尺寸缩略图优先 WARP，复杂或高分辨率预览优先硬件 GPU，任一失败时尝试另一后端一次，不打开桌面窗口，不搜索浏览器安装目录；
 - Assimp 仅读取宿主当前文件的虚拟内存文件系统（仅一条精确虚拟文件路径）。源文件中 MTL、外部 buffer 与纹理 URI 不得访问其他磁盘或网络。
 - 内嵌图像用 Rust image 0.25.10 安全限尺寸解码 PNG/JPEG，着色和光照交由 three-d。
 - 48 MiB 单输入、250,000 三角面、750,000 解析顶点、128 材质、32 纹理，纹理最大 2048×2048 且合计 RGBA 32 MiB，V4 FLMESH02 总长 ≤64 MiB。GLTF 结构、循环/多父节点与 buffer 数预检；宿主工作进程另限制超时和进程内存，源文件不变。
@@ -40,3 +40,5 @@ python docs/benchmark-model-preview.py
 如果 CMake 自动选择不可用的 Visual Studio / SDK 组合，先进入有效 MSVC developer shell，设置 `CMAKE_GENERATOR=Ninja` 后重建该扩展的独立 target，勿全量重编主程序。部署后的 worker 不需安装编译器、LLVM 或 Assimp。
 
 [通用模型协议](../../sdk/MODEL.md)
+
+1.1.1 的缩略图策略：至 256px、10 万三角形、4 MiB 解码纹理、16 材质且投影重叠预算合格时走 WARP；其余和平面异常高重叠模型保留 GPU。两档仍使用相同 three-d 材质渲染，不降低画质，保留 V4 ABI 和所有格式。[专项冷启动/并发验证](../../docs/model-preview-tier-benchmark.md)。

@@ -1,0 +1,1355 @@
+{
+  "hardware": "NVIDIA RTX 4070 Ti, driver 32.0.16.2124",
+  "warp": "Microsoft Basic Render Driver, driver 10.0.26100.10068",
+  "fixture": "synthetic, no user data",
+  "baselineVersion": "1.1.0",
+  "nextCandidateVersion": "1.1.1",
+  "coldFiveRuns": {
+    "tiny": {
+      "ms": {
+        "hardware": [
+          954.0,
+          484.1,
+          553.1,
+          405.7,
+          411.5
+        ],
+        "warp": [
+          184.9,
+          179.8,
+          189.9,
+          189.8,
+          176.3
+        ]
+      },
+      "median": {
+        "hardware": 484.1,
+        "warp": 184.9
+      },
+      "MAD": [
+        0.015838623046875,
+        0.01556396484375,
+        0.0165252685546875,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        26,
+        236,
+        230
+      ]
+    },
+    "case32": {
+      "ms": {
+        "hardware": [
+          632.3,
+          563.1,
+          675.1,
+          627.6,
+          628.7
+        ],
+        "warp": [
+          315.0,
+          357.2,
+          316.9,
+          329.9,
+          317.0
+        ]
+      },
+      "median": {
+        "hardware": 628.7,
+        "warp": 317.0
+      },
+      "MAD": [
+        0.0291290283203125,
+        0.0471954345703125,
+        0.0365142822265625,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        235
+      ]
+    },
+    "6k": {
+      "ms": {
+        "hardware": [
+          497.1,
+          493.2,
+          626.1,
+          544.5,
+          537.7
+        ],
+        "warp": [
+          190.3,
+          192.4,
+          199.0,
+          204.7,
+          186.2
+        ]
+      },
+      "median": {
+        "hardware": 537.7,
+        "warp": 192.4
+      },
+      "MAD": [
+        0.0160980224609375,
+        0.0160980224609375,
+        0.0160980224609375,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        236
+      ]
+    },
+    "24k": {
+      "ms": {
+        "hardware": [
+          522.3,
+          534.6,
+          609.0,
+          599.4,
+          516.8
+        ],
+        "warp": [
+          228.8,
+          222.5,
+          241.9,
+          260.7,
+          228.1
+        ]
+      },
+      "median": {
+        "hardware": 534.6,
+        "warp": 228.8
+      },
+      "MAD": [
+        0.0163421630859375,
+        0.0163421630859375,
+        0.0163421630859375,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        236
+      ]
+    },
+    "99k": {
+      "ms": {
+        "hardware": [
+          723.8,
+          731.4,
+          823.8,
+          733.3,
+          747.5
+        ],
+        "warp": [
+          435.7,
+          428.1,
+          427.7,
+          462.9,
+          443.0
+        ]
+      },
+      "median": {
+        "hardware": 733.3,
+        "warp": 435.7
+      },
+      "MAD": [
+        0.0168609619140625,
+        0.0168609619140625,
+        0.0168609619140625,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        236
+      ]
+    },
+    "248k": {
+      "ms": {
+        "hardware": [
+          1286.3,
+          1522.3,
+          1281.5,
+          2052.1,
+          1277.1
+        ],
+        "warp": [
+          1611.6,
+          1047.7,
+          1049.4,
+          1080.1,
+          990.3
+        ]
+      },
+      "median": {
+        "hardware": 1286.3,
+        "warp": 1049.4
+      },
+      "MAD": [
+        0.016937255859375,
+        0.016937255859375,
+        0.016937255859375,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        236
+      ]
+    },
+    "case512": {
+      "ms": {
+        "hardware": [
+          642.1,
+          636.6,
+          652.0,
+          635.8,
+          645.5
+        ],
+        "warp": [
+          337.2,
+          329.7,
+          321.2,
+          337.9,
+          340.4
+        ]
+      },
+      "median": {
+        "hardware": 642.1,
+        "warp": 337.2
+      },
+      "MAD": [
+        0.0183563232421875,
+        0.027099609375,
+        0.0178985595703125,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        235
+      ]
+    },
+    "case1024": {
+      "ms": {
+        "hardware": [
+          655.9,
+          666.3,
+          662.4,
+          669.3,
+          664.9
+        ],
+        "warp": [
+          379.7,
+          352.1,
+          344.1,
+          362.6,
+          358.9
+        ]
+      },
+      "median": {
+        "hardware": 664.9,
+        "warp": 358.9
+      },
+      "MAD": [
+        0.01800537109375,
+        0.026611328125,
+        0.01690673828125,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        235
+      ]
+    },
+    "case2048": {
+      "ms": {
+        "hardware": [
+          781.8,
+          780.9,
+          784.5,
+          781.9,
+          783.8
+        ],
+        "warp": [
+          457.2,
+          452.6,
+          463.2,
+          463.7,
+          477.6
+        ]
+      },
+      "median": {
+        "hardware": 781.9,
+        "warp": 463.2
+      },
+      "MAD": [
+        0.0181121826171875,
+        0.0277252197265625,
+        0.016876220703125,
+        0.0
+      ],
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        20,
+        20,
+        236,
+        235
+      ]
+    },
+    "case640": {
+      "ms": {
+        "hardware": [
+          631.9,
+          636.7,
+          645.6,
+          642.5,
+          650.9
+        ],
+        "warp": [
+          343.2,
+          335.5,
+          336.8,
+          341.5,
+          330.8
+        ]
+      },
+      "median": {
+        "hardware": 642.5,
+        "warp": 336.8
+      },
+      "MAD": [
+        0.02822021484375,
+        0.04603515625,
+        0.03541015625,
+        0.0
+      ],
+      "size": [
+        640,
+        640
+      ],
+      "bounds": [
+        51,
+        52,
+        589,
+        588
+      ]
+    },
+    "99k640": {
+      "ms": {
+        "hardware": [
+          708.2,
+          684.5,
+          734.0,
+          715.5,
+          699.5
+        ],
+        "warp": [
+          418.3,
+          422.3,
+          413.3,
+          425.8,
+          422.4
+        ]
+      },
+      "median": {
+        "hardware": 708.2,
+        "warp": 422.3
+      },
+      "MAD": [
+        0.01631103515625,
+        0.01631103515625,
+        0.01631103515625,
+        0.0
+      ],
+      "size": [
+        640,
+        640
+      ],
+      "bounds": [
+        51,
+        51,
+        589,
+        589
+      ]
+    }
+  },
+  "concurrentBatchThreeRunsWallMsAndAggregateCpuMs": {
+    "sample-4-hardware": [
+      [
+        677,
+        2234
+      ],
+      [
+        640,
+        2188
+      ],
+      [
+        635,
+        2109
+      ]
+    ],
+    "sample-4-warp": [
+      [
+        216,
+        656
+      ],
+      [
+        225,
+        750
+      ],
+      [
+        218,
+        828
+      ]
+    ],
+    "sample-8-hardware": [
+      [
+        916,
+        5281
+      ],
+      [
+        935,
+        5641
+      ],
+      [
+        919,
+        5656
+      ]
+    ],
+    "sample-8-warp": [
+      [
+        302,
+        1688
+      ],
+      [
+        301,
+        1688
+      ],
+      [
+        290,
+        1703
+      ]
+    ],
+    "99k-4-hardware": [
+      [
+        983,
+        3391
+      ],
+      [
+        995,
+        3422
+      ],
+      [
+        997,
+        3484
+      ]
+    ],
+    "99k-4-warp": [
+      [
+        571,
+        2281
+      ],
+      [
+        572,
+        2484
+      ],
+      [
+        536,
+        2062
+      ]
+    ],
+    "99k-8-hardware": [
+      [
+        1367,
+        8906
+      ],
+      [
+        1314,
+        8375
+      ],
+      [
+        1448,
+        8453
+      ]
+    ],
+    "99k-8-warp": [
+      [
+        777,
+        5562
+      ],
+      [
+        830,
+        5906
+      ],
+      [
+        834,
+        5766
+      ]
+    ],
+    "case-1024-4-hardware": [
+      [
+        932,
+        3203
+      ],
+      [
+        882,
+        2969
+      ],
+      [
+        917,
+        2969
+      ]
+    ],
+    "case-1024-4-warp": [
+      [
+        491,
+        2156
+      ],
+      [
+        461,
+        2062
+      ],
+      [
+        434,
+        1734
+      ]
+    ],
+    "case-1024-8-hardware": [
+      [
+        1244,
+        8234
+      ],
+      [
+        1193,
+        7750
+      ],
+      [
+        1194,
+        7719
+      ]
+    ],
+    "case-1024-8-warp": [
+      [
+        601,
+        4469
+      ],
+      [
+        631,
+        4500
+      ],
+      [
+        608,
+        4625
+      ]
+    ]
+  },
+  "nextCandidateAutoThreeRuns": {
+    "tiny": {
+      "backend": "warp",
+      "samples_ms": [
+        195.9,
+        174.4,
+        172.4
+      ],
+      "medianMs": 174.4
+    },
+    "case32": {
+      "backend": "warp",
+      "samples_ms": [
+        335.2,
+        319.9,
+        324.6
+      ],
+      "medianMs": 324.6
+    },
+    "6k": {
+      "backend": "warp",
+      "samples_ms": [
+        184.6,
+        187.2,
+        185.5
+      ],
+      "medianMs": 185.5
+    },
+    "24k": {
+      "backend": "warp",
+      "samples_ms": [
+        218.9,
+        222.8,
+        221.8
+      ],
+      "medianMs": 221.8
+    },
+    "99k": {
+      "backend": "warp",
+      "samples_ms": [
+        411.7,
+        415.2,
+        421.1
+      ],
+      "medianMs": 415.2
+    },
+    "248k": {
+      "backend": "hardware",
+      "samples_ms": [
+        1360.2,
+        1259.0,
+        1572.2
+      ],
+      "medianMs": 1360.2
+    },
+    "case512": {
+      "backend": "warp",
+      "samples_ms": [
+        337.4,
+        325.9,
+        321.7
+      ],
+      "medianMs": 325.9
+    },
+    "case1024": {
+      "backend": "warp",
+      "samples_ms": [
+        363.8,
+        363.5,
+        379.4
+      ],
+      "medianMs": 363.8
+    },
+    "case2048": {
+      "backend": "hardware",
+      "samples_ms": [
+        767.0,
+        750.3,
+        764.3
+      ],
+      "medianMs": 764.3
+    },
+    "case640": {
+      "backend": "hardware",
+      "samples_ms": [
+        656.1,
+        622.8,
+        638.5
+      ],
+      "medianMs": 638.5
+    },
+    "99k640": {
+      "backend": "hardware",
+      "samples_ms": [
+        709.3,
+        709.2,
+        898.8
+      ],
+      "medianMs": 709.3
+    },
+    "caseLOD0": {
+      "backend": "warp",
+      "samples_ms": [
+        383.5,
+        401.8,
+        391.3
+      ],
+      "medianMs": 391.3
+    },
+    "caseLOD2": {
+      "backend": "hardware",
+      "samples_ms": [
+        694.0,
+        816.0,
+        754.2
+      ],
+      "medianMs": 754.2
+    },
+    "tinyPreview": {
+      "backend": "hardware",
+      "samples_ms": [
+        482.2,
+        528.5,
+        624.1
+      ],
+      "medianMs": 528.5
+    },
+    "overdraw-400-1": {
+      "backend": "hardware",
+      "samples_ms": [
+        745.5,
+        690.4,
+        699.2
+      ],
+      "medianMs": 699.2
+    },
+    "overdraw-400-0.5": {
+      "backend": "hardware",
+      "samples_ms": [
+        701.4,
+        645.6,
+        596.5
+      ],
+      "medianMs": 645.6
+    },
+    "overdraw-1500-1": {
+      "backend": "hardware",
+      "samples_ms": [
+        604.5,
+        559.5,
+        553.0
+      ],
+      "medianMs": 559.5
+    },
+    "overdraw-1500-0.5": {
+      "backend": "hardware",
+      "samples_ms": [
+        571.3,
+        590.6,
+        558.9
+      ],
+      "medianMs": 571.3
+    }
+  },
+  "nextReproducibleBenchmarkQuickRun": {
+    "tiny": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          177.7
+        ],
+        "hardware": [
+          491.0
+        ],
+        "warp": [
+          179.9
+        ]
+      },
+      "driver": {
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 177.7,
+        "hardware": 491.0,
+        "warp": 179.9
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0158,
+        0.0156,
+        0.0165,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "6k": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          183.9
+        ],
+        "hardware": [
+          490.4
+        ],
+        "warp": [
+          190.4
+        ]
+      },
+      "driver": {
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 183.9,
+        "hardware": 490.4,
+        "warp": 190.4
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0161,
+        0.0161,
+        0.0161,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "24k": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          261.7
+        ],
+        "hardware": [
+          698.4
+        ],
+        "warp": [
+          269.2
+        ]
+      },
+      "driver": {
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 261.7,
+        "hardware": 698.4,
+        "warp": 269.2
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0163,
+        0.0163,
+        0.0163,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "99k": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          565.9
+        ],
+        "hardware": [
+          954.0
+        ],
+        "warp": [
+          574.5
+        ]
+      },
+      "driver": {
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 565.9,
+        "hardware": 954.0,
+        "warp": 574.5
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0169,
+        0.0169,
+        0.0169,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "248k": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          1610.9
+        ],
+        "hardware": [
+          1710.7
+        ],
+        "warp": [
+          1297.7
+        ]
+      },
+      "driver": {
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 1610.9,
+        "hardware": 1710.7,
+        "warp": 1297.7
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0169,
+        0.0169,
+        0.0169,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "case32": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          432.1
+        ],
+        "hardware": [
+          876.6
+        ],
+        "warp": [
+          404.2
+        ]
+      },
+      "driver": {
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 432.1,
+        "hardware": 876.6,
+        "warp": 404.2
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0291,
+        0.0472,
+        0.0365,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "case512": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          405.3
+        ],
+        "hardware": [
+          816.5
+        ],
+        "warp": [
+          375.3
+        ]
+      },
+      "driver": {
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 405.3,
+        "hardware": 816.5,
+        "warp": 375.3
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0184,
+        0.0271,
+        0.0179,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "case1024": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          362.0
+        ],
+        "hardware": [
+          656.3
+        ],
+        "warp": [
+          353.8
+        ]
+      },
+      "driver": {
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 362.0,
+        "hardware": 656.3,
+        "warp": 353.8
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.018,
+        0.0266,
+        0.0169,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "case2048": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          808.1
+        ],
+        "hardware": [
+          950.1
+        ],
+        "warp": [
+          495.0
+        ]
+      },
+      "driver": {
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 808.1,
+        "hardware": 950.1,
+        "warp": 495.0
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0181,
+        0.0277,
+        0.0169,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "caseLOD0": {
+      "preferred": "warp",
+      "coldMs": {
+        "auto": [
+          351.4
+        ],
+        "hardware": [
+          675.3
+        ],
+        "warp": [
+          305.9
+        ]
+      },
+      "driver": {
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 351.4,
+        "hardware": 675.3,
+        "warp": 305.9
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0281,
+        0.0439,
+        0.0337,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "caseLOD2": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          653.5
+        ],
+        "hardware": [
+          632.7
+        ],
+        "warp": [
+          352.9
+        ]
+      },
+      "driver": {
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 653.5,
+        "hardware": 632.7,
+        "warp": 352.9
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0278,
+        0.047,
+        0.0353,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "casePreview": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          755.2
+        ],
+        "hardware": [
+          619.2
+        ],
+        "warp": [
+          332.8
+        ]
+      },
+      "driver": {
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 755.2,
+        "hardware": 619.2,
+        "warp": 332.8
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0282,
+        0.046,
+        0.0354,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "99kPreview": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          732.8
+        ],
+        "hardware": [
+          735.8
+        ],
+        "warp": [
+          428.4
+        ]
+      },
+      "driver": {
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)",
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)"
+      },
+      "medianMs": {
+        "auto": 732.8,
+        "hardware": 735.8,
+        "warp": 428.4
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0163,
+        0.0163,
+        0.0163,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "layered1500": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          621.5
+        ],
+        "hardware": [
+          566.1
+        ],
+        "warp": [
+          1863.9
+        ]
+      },
+      "driver": {
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 621.5,
+        "hardware": 566.1,
+        "warp": 1863.9
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0046,
+        0.0082,
+        0.0235,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "layered1500alpha": {
+      "preferred": "hardware",
+      "coldMs": {
+        "auto": [
+          560.8
+        ],
+        "hardware": [
+          565.3
+        ],
+        "warp": [
+          1822.1
+        ]
+      },
+      "driver": {
+        "auto": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "hardware": "three-d/ANGLE: ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Ti Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.2124)",
+        "warp": "three-d/ANGLE: ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11-10.0.26100.10068)"
+      },
+      "medianMs": {
+        "auto": 560.8,
+        "hardware": 565.3,
+        "warp": 1822.1
+      },
+      "gpuWarpPixelMeanAbsDelta": [
+        0.0046,
+        0.0082,
+        0.0235,
+        0.0
+      ],
+      "autoPreferredPixelMeanAbsDelta": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "nextCandidateSHA256": "33229e0382a43bdcf861c60a48f48181356c13a088c8a3807f6e0cfeb289b471",
+  "projectedOverdrawRatioLimit": 64,
+  "layeredThreeRuns": {
+    "overdraw-400-1": {
+      "hardware": [
+        566,
+        554,
+        550
+      ],
+      "warp": [
+        668,
+        673,
+        694
+      ]
+    },
+    "overdraw-400-0.5": {
+      "hardware": [
+        692,
+        673,
+        559
+      ],
+      "warp": [
+        709,
+        708,
+        815
+      ]
+    },
+    "overdraw-1500-1": {
+      "hardware": [
+        604,
+        583,
+        588
+      ],
+      "warp": [
+        2046,
+        2203,
+        1941
+      ]
+    },
+    "overdraw-1500-0.5": {
+      "hardware": [
+        702,
+        567,
+        599
+      ],
+      "warp": [
+        1820,
+        1820,
+        1817
+      ]
+    }
+  }
+}

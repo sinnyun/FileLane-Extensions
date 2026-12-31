@@ -8,14 +8,34 @@ use three_d::*;
 #[path = "render/platform.rs"]
 mod platform;
 
-pub fn png(mesh: &Scene, max_w: u32, max_h: u32) -> Result<Vec<u8>, String> {
+#[path = "render/policy.rs"]
+mod policy;
+
+pub fn png(mesh: &Scene, max_w: u32, max_h: u32, thumbnail: bool) -> Result<Vec<u8>, String> {
     #[cfg(windows)]
     {
-        platform::with_context(|gl| render(gl, mesh, max_w.clamp(1, 1024), max_h.clamp(1, 1024)))
+        let bytes = mesh
+            .textures
+            .iter()
+            .fold(0usize, |sum, tex| sum.saturating_add(tex.rgba.len()));
+        let mut backend = policy::choose(
+            thumbnail,
+            max_w,
+            max_h,
+            mesh.triangles.len(),
+            bytes,
+            mesh.materials.len(),
+        );
+        if backend == policy::Backend::Warp && projected_overdraw(mesh) {
+            backend = policy::Backend::Hardware;
+        }
+        platform::with_context(backend, |gl| {
+            render(gl, mesh, max_w.clamp(1, 1024), max_h.clamp(1, 1024))
+        })
     }
     #[cfg(not(windows))]
     {
-        let _ = (mesh, max_w, max_h);
+        let _ = (mesh, max_w, max_h, thumbnail);
         Err("This preview worker requires Windows D3D11".into())
     }
 }
@@ -24,10 +44,41 @@ fn cv(v: Vec3) -> three_d::Vec3 {
     vec3(v.x, v.y, v.z)
 }
 
-fn camera(mesh: &Scene, w: u32, h: u32) -> Camera {
+fn projection_basis() -> (Vec3, Vec3, Vec3) {
     let view = Vec3::new(3.0, 2.1, 3.6).normalize();
     let right = Vec3::Y.cross(view).normalize();
     let up = view.cross(right);
+    (view, right, up)
+}
+
+fn projected_overdraw(mesh: &Scene) -> bool {
+    // Sum projected triangle areas relative to the model's screen-space
+    // bounding rectangle. Severe layering can be slow in WARP even with
+    // few triangles; this single bounded O(n) pass catches that workload.
+    if mesh.triangles.len() <= 128 {
+        return false;
+    }
+    let (_, right, up) = projection_basis();
+    let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
+    let mut twice_area = 0.0f64;
+    for tri in &mesh.triangles {
+        let points = tri.map(|v| Vec2::new(v.pos.dot(right), v.pos.dot(up)));
+        for p in points {
+            lo = lo.min(p);
+            hi = hi.max(p);
+        }
+        twice_area += f64::from(
+            (points[1] - points[0])
+                .perp_dot(points[2] - points[0])
+                .abs(),
+        );
+    }
+    let span = hi - lo;
+    policy::excessive_overdraw(twice_area, f64::from(span.x) * f64::from(span.y))
+}
+
+fn camera(mesh: &Scene, w: u32, h: u32) -> Camera {
+    let (view, right, up) = projection_basis();
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     for v in mesh.triangles.iter().flatten() {
         let p = Vec2::new(v.pos.dot(right), v.pos.dot(up));
@@ -165,6 +216,11 @@ fn render(ctx: &Context, mesh: &Scene, ow: u32, oh: u32) -> Result<Vec<u8>, Stri
         }
         objects.push(Gm::new(three_d::Mesh::new(ctx, &cpu), mat));
     }
+    use three_d::context::HasContext;
+    let error = unsafe { ctx.get_error() };
+    if error != three_d::context::NO_ERROR {
+        return Err(format!("OpenGL resource upload error 0x{error:04x}"));
+    }
     let color = Texture2D::new_empty::<[u8; 4]>(
         ctx,
         w,
@@ -216,6 +272,21 @@ fn render(ctx: &Context, mesh: &Scene, ow: u32, oh: u32) -> Result<Vec<u8>, Stri
                 ..Default::default()
             },
         ));
+    }
+    // The library's optional floating-point IBL precomputation can leave
+    // INVALID_FRAMEBUFFER_OPERATION on D3D11 ES3 backends, including the
+    // already-shipped output path. Do not mistake that prior operation for
+    // an error in the final RGBA/depth render. All other GL errors fail.
+    if ambient.environment.is_some() {
+        for _ in 0..8 {
+            let error = unsafe { ctx.get_error() };
+            if error == three_d::context::NO_ERROR {
+                break;
+            }
+            if error != three_d::context::INVALID_FRAMEBUFFER_OPERATION {
+                return Err(format!("OpenGL environment setup error 0x{error:04x}"));
+            }
+        }
     }
     let key = DirectionalLight::new(ctx, 2.8, Srgba::WHITE, vec3(0.5, -1.0, -0.65));
     let fill = DirectionalLight::new(ctx, 1.0, Srgba::WHITE, vec3(-0.8, -0.15, 0.4));

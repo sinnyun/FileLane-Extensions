@@ -19,7 +19,12 @@ fn extension(p: &Path) -> String {
 }
 fn render_png(req: &Request) -> Result<Vec<u8>, String> {
     let model = load::load(&req.source()?, &extension(&req.path))?;
-    render::png(&model, req.max_width, req.max_height)
+    render::png(
+        &model,
+        req.max_width,
+        req.max_height,
+        req.operation == "thumbnail",
+    )
 }
 fn model(req: &ModelRequest) -> Result<Vec<u8>, String> {
     let mesh = load::load(&req.source()?, &extension(&req.path))?;

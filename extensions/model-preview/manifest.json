@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.filelane.extensions.model-preview",
   "name": "3D 模型查看与缩略图",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Assimp 真实模型导入与静态材质、内嵌纹理，three-d 渲染缩略图，通用互动材质查看。",
   "worker": {
     "entry": "bin/worker.exe",

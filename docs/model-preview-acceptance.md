@@ -49,3 +49,10 @@ python docs/benchmark-model-preview.py
 | V4 材质网格 | 316.9 | 333.5 / 316.9 / 293.9 | 10,726,608 |
 
 与 1.0.0 手写 CPU 相比冷启动变重，换来真实材质、纹理和多格式支持；避免宣称所有缩略图更快。宿主同源同版本命中缓存，鼠标交互复用网格而非反复启动 worker。独立性能命令仍为 `python docs/benchmark-model-preview.py`，会自动记录 V3/V4。
+
+
+1.1.0 已经通过 [正式 Windows CI 四阶段](https://github.com/sinnyun/FileLane-Extensions/actions/runs/52985059014)，官方目录 commit `d17bedd`，匿名下载官方包 5,585,129 bytes，SHA256 `6a8571b9b3096a33ed39bc925ae2d50ce25aa11a710e6dda215f43cdf74d5abc`。保留 [v1.1.0](https://github.com/sinnyun/FileLane-Extensions/releases/tag/model-preview-v1.1.0) 以及旧 1.0.0，不覆盖同版本。
+
+## 冷启动阶段诊断与 1.1.1 速度优化
+
+隔离计时源码副本，四次中位 ms。RTX 小 OBJ：整个进程 469.5，Assimp 3.8，ANGLE Context 316.4，shader/draw/readback 63.1，编码 1.0。相同小模型强制 WARP 170.1、ANGLE 32.1。99,320 面 RTX 681.9、Assimp 175.9、ANGLE 311.8；WARP 417.2、Assimp 182.1、ANGLE 36.4。未修改 1.1.0 正式字节。结论瓶颈主要为每进程硬件上下文启动，非 PNG 压缩。1.1.1 根据低倍缩略图任务、几何/纹理/材质以及投影覆盖程度选用低冷启动成本后端；保留实际 PBR shader，缓存与 V4 协议不变。[详见双档策略实测及可复现方法](model-preview-tier-benchmark.md)。

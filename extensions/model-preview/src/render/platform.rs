@@ -1,5 +1,6 @@
 //! A genuine windowless EGL pbuffer. ANGLE is linked into the worker; no
 //! browser DLL search, model-adjacent DLL, hidden desktop window, or shell.
+use super::policy::{with_fallback, Backend};
 use mozangle::egl::{ffi as egl, get_proc_address};
 use std::{ffi::c_void, ptr, sync::Arc};
 type Handle = *const c_void;
@@ -96,30 +97,58 @@ impl Pbuffer {
 }
 
 pub(super) fn with_context<T>(
-    op: impl FnOnce(&three_d::Context) -> Result<T, String>,
+    preferred: Backend,
+    op: impl Fn(&three_d::Context) -> Result<T, String>,
 ) -> Result<T, String> {
-    // Development/CI can exercise WARP deterministically without disabling
-    // the machine graphics adapter. Assets cannot modify worker environment.
-    let forced_warp = std::env::var_os("FILELANE_MODEL_PREVIEW_FORCE_WARP").as_deref()
-        == Some(std::ffi::OsStr::new("1"));
-    let _pbuffer = if forced_warp {
-        Pbuffer::new(WARP)?
-    } else {
-        Pbuffer::new(HARDWARE).or_else(|hw| {
-            Pbuffer::new(WARP)
-                .map_err(|sw| format!("Offscreen D3D11 unavailable (hardware {hw}; WARP {sw})"))
-        })?
-    };
-    // Drop GL drivers/resources before detaching the EGL current context.
-    let gl = unsafe { three_d::context::Context::from_loader_function(get_proc_address) };
-    if std::env::var_os("FILELANE_MODEL_PREVIEW_DIAGNOSTICS").as_deref()
-        == Some(std::ffi::OsStr::new("1"))
-    {
-        use three_d::context::HasContext;
-        eprintln!("three-d/ANGLE: {}", unsafe {
-            gl.get_parameter_string(three_d::context::RENDERER)
-        });
+    // Strict backend overrides for diagnostics/benchmarks; no asset metadata
+    // or user-configurable path can select a driver or load foreign DLLs.
+    let flag = |name| std::env::var_os(name).as_deref() == Some(std::ffi::OsStr::new("1"));
+    if flag("FILELANE_MODEL_PREVIEW_FORCE_WARP") {
+        return try_backend(Backend::Warp, &op);
     }
-    let context = three_d::Context::from_gl_context(Arc::new(gl)).map_err(|e| e.to_string())?;
-    op(&context)
+    if flag("FILELANE_MODEL_PREVIEW_FORCE_HARDWARE") {
+        return try_backend(Backend::Hardware, &op);
+    }
+    with_fallback(preferred, |backend| try_backend(backend, &op))
+}
+
+fn try_backend<T>(
+    backend: Backend,
+    op: &impl Fn(&three_d::Context) -> Result<T, String>,
+) -> Result<T, String> {
+    // A renderer panic after EGL successfully initialized must not prevent
+    // trying the other backend. Pbuffer's guard unwinds after GL objects.
+    // Native process/driver crashes remain fatal to this isolated worker.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let device = match backend {
+            Backend::Hardware => HARDWARE,
+            Backend::Warp => WARP,
+        };
+        let _pbuffer = Pbuffer::new(device)?;
+        let gl = unsafe { three_d::context::Context::from_loader_function(get_proc_address) };
+        if std::env::var_os("FILELANE_MODEL_PREVIEW_DIAGNOSTICS").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            use three_d::context::HasContext;
+            eprintln!("three-d/ANGLE: {}", unsafe {
+                gl.get_parameter_string(three_d::context::RENDERER)
+            });
+        }
+        let context = three_d::Context::from_gl_context(Arc::new(gl)).map_err(|e| e.to_string())?;
+        let result = op(&context)?;
+        use three_d::context::HasContext;
+        let gl_error = unsafe { context.get_error() };
+        if gl_error != three_d::context::NO_ERROR {
+            return Err(format!("OpenGL rendering error 0x{gl_error:04x}"));
+        }
+        Ok(result)
+    }))
+    .map_err(|cause| {
+        let detail = cause
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| cause.downcast_ref::<&str>().copied())
+            .unwrap_or("unknown panic");
+        format!("Renderer panic: {detail}")
+    })?
 }
