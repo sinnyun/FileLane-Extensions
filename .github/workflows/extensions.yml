@@ -74,7 +74,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.event_name != 'pull_request' && needs.plan.outputs.has_releases == 'true'
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.plan.outputs.has_releases == 'true'
     needs: [plan, build]
     runs-on: windows-latest
     permissions:
@@ -122,7 +122,7 @@ jobs:
 
   update-catalog:
     needs: [plan, publish]
-    if: github.event_name != 'pull_request' && needs.plan.outputs.has_releases == 'true' && needs.publish.result == 'success' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name != 'pull_request' && needs.plan.result == 'success' && needs.plan.outputs.has_releases == 'true' && (needs.publish.result == 'success' || needs.publish.result == 'failure') && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -135,9 +135,17 @@ jobs:
           pattern: published-*
           path: published
           merge-multiple: false
+        continue-on-error: true
       - name: Merge only successfully published versions into catalog
         shell: pwsh
+        env:
+          PUBLISH_RESULT: ${{ needs.publish.result }}
         run: |
+          $fragments = @(Get-ChildItem -Path 'published' -Recurse -Filter '*.entry.json' -ErrorAction SilentlyContinue)
+          if ($fragments.Count -eq 0) {
+            if ($env:PUBLISH_RESULT -eq 'success') { throw 'Published metadata artifacts missing' }
+            exit 0
+          }
           python scripts/extensions.py merge-catalog published
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git diff --quiet -- catalog.json

@@ -35,10 +35,12 @@ extensions/<slug>/
   Cargo.lock
   src/main.rs
   sample.*
+  acceptance.py        # 本扩展自己的真实行为验收
   README.md
 sdk/rust/               # 共享协议 SDK；无主程序源码依赖
 scripts/extensions.py   # 独立构建、catalog 与变更矩阵
-scripts/check_packages.py # 真 ZIP、真原生 worker、真 PNG
+scripts/check_packages.py # 自动发现每扩展的验收，真 ZIP、原生 worker、真 PNG
+scripts/test_release_planning.py # 一次性真实 Git 仓库测试发布矩阵和索引
 catalog.json
 .github/workflows/extensions.yml
 dist/                    # 本地生成的 ZIP 和摘要（不提交二进制）
@@ -57,3 +59,6 @@ GitHub Actions 检查提交的实际目录差异。仅变更 `extensions/xxx/` �
 - PR 只构建和检查。不执行发布或更新主分支。
 
 本仓库目前仅为本地仓库；没有配置/创建/推送远程，GitHub Actions 尚未实际联网运行。源代码及 ZIP 可在本地使用完成 FileLane 的独立安装和更新。
+
+
+[Windows 本地验收及版本更新证据](docs/LOCAL_ACCEPTANCE.md)：真实 ZIP/PNG、独立构建耗时、回归测试及 SHA256。

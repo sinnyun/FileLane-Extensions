@@ -156,6 +156,11 @@ def merge_entries(path, fragments):
         if entry["platform"] != PLATFORM or not re.fullmatch(r"[a-f0-9]{64}", entry["sha256"]):
             raise ValueError("Invalid package fragment")
         old = entries.get(entry["id"])
+        if old and old["version"] == entry["version"] and old["url"].startswith("https://"):
+            if not entry["url"].startswith("https://"):
+                continue  # A local rebuild cannot turn a published URL back into a draft path.
+            if old["sha256"] != entry["sha256"]:
+                raise ValueError("Published catalog version cannot change digest: " + entry["id"])
         if not old or version_number(old["version"]) <= version_number(entry["version"]):
             entries[entry["id"]] = entry
     write_json(path, {"schemaVersion": 1, "extensions": [entries[k] for k in sorted(entries)]})
@@ -209,33 +214,37 @@ def get_git_json(revision, slug):
 
 def plan(base, head, manual=False, chosen=None):
     slugs = list_slugs()
+    ids = [manifest(slug)[0]["id"] for slug in slugs]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate plugin IDs")
     if chosen:
         extension_dir(chosen)
         slugs = [chosen]
     empty_base = not base or set(base) == {"0"}
+    unknown_base = False
     if not empty_base:
         try:
             run("git", "cat-file", "-e", base + "^{commit}", capture=True, stderr=subprocess.DEVNULL)
         except subprocess.CalledProcessError:
             # Force-push/shallow clone: rebuild all, never guess that an existing version changed.
-            empty_base = True
-    if empty_base or manual:
+            unknown_base = True
+    if empty_base or unknown_base or manual:
         changed = slugs
     else:
-        diff = run("git", "diff", "--name-only", base, head, capture=True).stdout.splitlines()
+        diff = run("git", "diff", "--name-only", "-z", base, head, capture=True).stdout.split("\0")
         shared = any(item.startswith(("sdk/", "scripts/", ".github/workflows/")) or item == "rust-toolchain.toml" for item in diff)
         changed = [slug for slug in slugs if shared or any(item.startswith(f"extensions/{slug}/") for item in diff)]
     result = []
     for slug in changed:
         data, _ = manifest(slug)
-        prior = None if empty_base else get_git_json(base, slug)
+        prior = None if empty_base or unknown_base else get_git_json(base, slug)
         if prior and prior["id"] != data["id"]:
             raise ValueError("An existing extension ID cannot be changed in-place: " + slug)
         if prior and version_number(prior["version"]) > version_number(data["version"]):
             raise ValueError("Independent release version cannot decrease: " + slug)
         result.append({
             "slug": slug, "version": data["version"],
-            "publish": bool(manual or not prior or data["version"] != prior["version"]),
+            "publish": bool(manual or (not unknown_base and (not prior or data["version"] != prior["version"]))),
         })
     return {"include": result}
 
@@ -265,7 +274,7 @@ def main():
             print(f'{slug}: {data["version"]} ({data["id"]})')
     elif args.command in ("build", "build-all"):
         slugs = [args.slug] if args.command == "build" else list_slugs()
-        ids = [manifest(slug)[0]["id"] for slug in slugs]
+        ids = [manifest(slug)[0]["id"] for slug in list_slugs()]
         if len(set(ids)) != len(ids):
             raise ValueError("Duplicate plugin IDs")
         for slug in slugs:

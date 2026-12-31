@@ -25,7 +25,7 @@
 {"protocolVersion":1,"operation":"thumbnail","path":"C:\\Temp\\source.example","outputPath":"C:\\Temp\\request\\output.png","maxWidth":256,"maxHeight":256}
 ```
 
-宿主传入的输入和输出是绝对路径，输入为只读源文件副本或路径，输出为宿主专用请求目录中尚不存在的 PNG 文件。Worker 成功时将真实图片原子逻辑写入该路径，且仅 stdout 输出一行 `{"ok":true}`；失败则输出 `{"ok":false,"error":"原因"}`，诊断日志须写 stderr。禁止自行返回/读取新的目标路径、写入源文件或调用其它应用。
+宿主传入的输入和输出是绝对路径，输入为只读源文件副本或路径，输出为宿主专用请求目录中尚不存在的 PNG 文件。Worker 成功时仅在成功渲染后创建并写入该路径（失败结果由宿主丢弃），且仅 stdout 输出一行 `{"ok":true}`；失败则输出 `{"ok":false,"error":"原因"}`，诊断日志须写 stderr。禁止自行返回/读取新的目标路径、写入源文件或调用其它应用。
 
 SDK 仅依赖 serde/serde_json，检查协议、操作、尺寸上限 2048、输入上限 48 MiB、输出上限 32 MiB、绝对路径和拒绝覆盖，渲染器返回 PNG 字节。真正的图片与尺寸限制也由宿主重新验证。独立程序不等于沙箱：只安装信任的扩展。通用 worker 函数：
 
