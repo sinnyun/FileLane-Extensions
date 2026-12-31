@@ -84,6 +84,18 @@ jobs:
             }
             if (!(Test-Path (Join-Path $llvm 'libclang.dll'))) { throw 'LLVM libclang.dll not available' }
             $env:LIBCLANG_PATH = $llvm
+            # The hosted Visual Studio generator's FileTracker breaks on deep
+            # CMake scratch paths. Use installed VS developer tools with Ninja.
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+            $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            if (!$vs) { throw 'MSVC x64 build tools not available' }
+            $devshell = Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1'
+            & $devshell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+            if (!(Get-Command ninja -ErrorAction SilentlyContinue)) { throw 'Ninja unavailable on the Windows build image' }
+            if (!(Get-Command cl -ErrorAction SilentlyContinue)) { throw 'MSVC developer environment not initialized' }
+            $env:CMAKE_GENERATOR = 'Ninja'
+            $env:FILELANE_EXTENSION_TARGET_ROOT = Join-Path ([System.IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE)) 'flt'
+            Write-Output "Native compiler: $((Get-Command cl).Source), Cargo target root: $env:FILELANE_EXTENSION_TARGET_ROOT"
           }
           python scripts/extensions.py build $env:EXTENSION --github-repository $env:REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

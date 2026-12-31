@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -205,12 +206,16 @@ def merge_entries(path, fragments):
 def build(slug, offline=False, use_catalog=False, repository=None):
     directory = extension_dir(slug)
     data, crate = manifest(slug)
+    # Native CMake/MSBuild and compiler tooling still have short-path limits
+    # on Windows. CI may provide a short parent while keeping each slug isolated.
+    target_root = os.environ.get("FILELANE_EXTENSION_TARGET_ROOT")
+    target_dir = (Path(target_root).resolve() / slug) if target_root else (directory / "target")
     args = ["cargo", "build", "--release", "--locked", "--manifest-path", str(directory / "Cargo.toml"),
-            "--target", TARGET, "--target-dir", str(directory / "target")]
+            "--target", TARGET, "--target-dir", str(target_dir)]
     if offline:
         args.append("--offline")
     run(*args)
-    binary = directory / "target" / TARGET / "release" / (crate + ".exe")
+    binary = target_dir / TARGET / "release" / (crate + ".exe")
     verify_pe(binary)
     notices = licenses(directory, offline)
     package_dir = DIST / slug
