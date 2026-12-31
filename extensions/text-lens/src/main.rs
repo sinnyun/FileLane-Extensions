@@ -118,12 +118,41 @@ fn json_report(req: &ReportRequest) -> Result<Report, String> {
     Ok(report)
 }
 
+fn quality_report(req: &ReportRequest) -> Result<Report, String> {
+    let mut report = Report::new("文本排版质量：核对空白行、行尾空格/Tab、混合换行和最长行");
+    let multiple = req.inputs.len() > 1;
+    for (index, input) in req.inputs.iter().enumerate() {
+        if !supported(input) { return Err(format!("不支持的文本格式：{}", input.short_name())); }
+        let doc = decode(input)?;
+        let metrics = metrics(&doc.text);
+        let normalized = doc.text.replace("\r\n", "\n").replace('\r', "\n");
+        let mut blank = 0u64;
+        let mut trailing = 0u64;
+        for line in normalized.split_terminator('\n') {
+            if line.trim().is_empty() { blank += 1; }
+            if line.ends_with([' ', '\t']) { trailing += 1; }
+        }
+        let tabs = doc.text.chars().filter(|&c| c == '\t').count();
+        let name = |field| label(input, index, multiple, field);
+        report.push(name("文件名"), input.file_name.clone());
+        report.push(name("行数"), metrics.lines as u64);
+        report.push(name("空白行数"), blank);
+        report.push(name("尾部空白行数"), trailing);
+        report.push(name("制表符数"), tabs as u64);
+        report.push(name("最长行字符数"), metrics.longest_line as u64);
+        report.push(name("混合换行"), metrics.endings == "混合");
+    }
+    Ok(report)
+}
 fn handler(req: &ReportRequest) -> Result<Report,String> {
     if req.inputs.iter().map(|i|i.size_bytes).sum::<u64>() > TOTAL_LIMIT {
         return Err("文本分析单次最多 32 MiB、每文件最多 8 MiB".into());
     }
     if req.operation == "inspector" && req.capability_id == "json-structure" {
         return json_report(req);
+    }
+    if req.operation == "inspector" && req.capability_id == "text-quality" {
+        return quality_report(req);
     }
     let mode = match (req.operation.as_str(),req.capability_id.as_str()) {
         ("tool","text-statistics") => "tool",

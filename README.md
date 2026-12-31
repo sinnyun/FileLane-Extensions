@@ -9,7 +9,7 @@
 | SVG 矢量渲染（io.filelane.extensions.svg） | .svg | 真实矢量缩略图、PNG 预览；透明背景 |
 | Netpbm 位图预览（io.filelane.extensions.pnm） | .pbm/.pgm/.ppm/.pnm/.pam | 真实像素缩略图、PNG 预览 |
 
-| 文本分析与 JSON 检查（io.filelane.extensions.text-lens） | .txt/.md/.json/.xml/.csv 等 | 工具统计、格式与 JSON 检查器、定时文本统计 |
+| 文本分析与 JSON 检查（io.filelane.extensions.text-lens） | .txt/.md/.json/.xml/.csv 等 | 工具统计、格式/JSON/排版质量检查器、定时文本统计 |
 | 文件完整性与校验（io.filelane.extensions.file-integrity） | 任意普通文件 | SHA256 指纹、校验单比对、检查器、定时完整性 |
 | WAV 波形与音频属性（io.filelane.extensions.waveform） | .wav | PCM 波形缩略与预览、音频峰值/RMS 工具、音频检查器 |
 

@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import shutil
 import extensions as ext
-from package_testkit import invoke_report, fields
+from package_testkit import invoke_report, fields, unpack
 
 SAMPLE = "sample.txt"
 
@@ -61,5 +61,26 @@ def test_worker(worker, work):
         s.seek(8*1024*1024)
         s.write(b"x")
     invoke_report(worker,[(limit.name,limit)],"tool","text-statistics",expected=False)
+    quality=work/"format.txt"
+    quality.write_bytes(b"text \r\n\t\nline\t\nfinal")
+    fields_now=fields(invoke_report(worker,[(quality.name,quality)],"inspector","text-quality"))
+    assert fields_now["行数"] == 4 and fields_now["空白行数"] == 1
+    assert fields_now["尾部空白行数"] == 3 and fields_now["制表符数"] == 2
+    assert fields_now["混合换行"] is True and fields_now["最长行字符数"] == 5
     print("Text Lens: real Unicode counts, multi-file totals, UTF16 BOM, JSON structure, changing snapshot, invalid encoding/format/size checked")
-    return 13
+    return 14
+
+def test_update(work):
+    old = unpack("text-lens", work/"old", "1.0.0")
+    new = unpack("text-lens", work/"new", "1.1.0")
+    source = work/"update-format.txt"
+    source.write_bytes(b"a \r\n\t\nlast")
+    inputs=[(source.name,source)]
+    invoke_report(old,inputs,"inspector","text-quality",expected=False)
+    quality=fields(invoke_report(new,inputs,"inspector","text-quality"))
+    assert quality["空白行数"] == 1 and quality["尾部空白行数"] == 2 and quality["混合换行"] is True
+    before=fields(invoke_report(old,inputs,"tool","text-statistics"))
+    after=fields(invoke_report(new,inputs,"tool","text-statistics"))
+    assert before==after
+    print("Text Lens actual V2 1.0.0->1.1.0: new inspector capability registered in manifest and returns true quality metrics; original tool result unchanged")
+    return 4

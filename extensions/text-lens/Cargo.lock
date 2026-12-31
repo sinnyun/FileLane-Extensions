@@ -12,7 +12,7 @@ dependencies = [
 
 [[package]]
 name = "filelane-text-lens-worker"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "filelane-extension-sdk",
  "serde_json",

@@ -6,11 +6,11 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | SVG 渲染 | 静态 SVG PNG | 高分辨率矢量 PNG | — | — | — |
 | Netpbm | PBM/PGM/PPM/PNM/PAM 真像素 | 等比 PNG | — | — | — |
-| 文本分析 | — | — | Unicode/BOM 文本统计 | 文本格式；JSON 结构 | 文本统计快照 |
+| 文本分析 | — | — | Unicode/BOM 文本统计 | 文本格式；JSON 结构；排版质量 | 文本统计快照 |
 | 文件完整性 | — | — | SHA256；校验单比对 | 文件大小/内容指纹 | SHA256 完整性快照 |
 | WAV 波形 | 实际 PCM 波形 | 高清波形 | 峰值/RMS | 采样率/声道/时长等 | — |
 
-模式覆盖包数为 3／3／3／3／2。Tool 与 Inspector 各有 4 个独立能力 ID，且同一包可以暴露多种模式或同一模式的多个能力。
+模式覆盖包数为 3／3／3／3／2。Tool 有 4 个、Inspector 最新版有 5 个独立能力 ID，且同一包可以暴露多种模式或同一模式的多个能力。
 
 ## 新包（v1.0.0）与 SHA256
 
@@ -32,7 +32,7 @@ python scripts/check_packages.py --update
 python scripts/test_release_planning.py
 ```
 
-实际测试结果：**94/94** 原生 worker/包协议与真实文件验收、**7/7** 发布计划（含 V2 多能力同类 ID/wildcard 与 V1 旧清单）。旧 SVG/PNM 源码基于新 SDK 已重新增量编译 1.96s/1.72s，三个原有发布 ZIP 均未重打包且 SHA256 逐字节保持原值；V1 原生接口与 V2 报告并存。
+初始三个新增包实测 **94/94**，独立 Text Lens v1.1.0 更新后全五包及旧、新版本合计 **99/99** 原生 worker/包协议与真实文件验收、**7/7** 发布计划（含 V2 多能力同类 ID/wildcard 与 V1 旧清单）。旧 SVG/PNM 源码基于新 SDK 已重新增量编译 1.96s/1.72s，三个原有发布 ZIP 均未重打包且 SHA256 逐字节保持原值；V1 原生接口与 V2 报告并存。
 
 关键验证：
 - 文本：混合 CR/LF、中文统计、Unicode 词、UTF-16 BOM、合法/无效 JSON、16 个文件与单文件 8 MiB 超限；两次背景采样间真实修改测试文件，统计随数据变化。
@@ -42,3 +42,12 @@ python scripts/test_release_planning.py
 - 旧 V1 原始图片及版本升级用例同时通过。
 
 这些测试直接运行解包后的 EXE；全部输入临时创建/复制，不触及用户真实档案。对于真实 FileLane 的右键菜单、详情与后台调度/禁用/更新生命周期，由主仓库宿主测试单独验证；本仓库的原生测试不能替代该层。GitHub 远程未创建/未推送，远程 CI 尚未运行。
+
+## V2 扩展独立升级证据
+
+Text Lens 的 1.0.0 与 1.1.0 原包均保留，稳定 ID 未改变。
+- 1.1.0 包：`dist/text-lens/io.filelane.extensions.text-lens-1.1.0-windows-x86_64.zip`，233650 字节，SHA256 `de89d935312a242018a59424d0c829ddcd08f4be1190a398c5943d2c55caacc3`。
+- 仅独立构建 Text Lens 1.26s（规范化 manifest 后重打包编译检查 0.12s），其它扩展和宿主不编译。
+- 旧版 worker 对新 `inspector:text-quality` 正确拒绝；新版本真实读取含 CRLF/LF、Tab、尾部空白的文件，报告空白行1、尾部空白行2、混合换行 true。原有工具结果旧/新版完全相同。
+- 独立更新阶段 Git 变更矩阵只选 Text Lens v1.1.0 作为新发布项，catalog 其它四条不变。
+- `--update` 测试要求本地 dist 下同时存在旧版 ZIP 和 SHA256（本机已保留）；新克隆若缺少旧包，可从旧提交 `ea48b9d`（PNM1.0.0）及 `b9e4796`（Text Lens1.0.0）通过独立临时 Git worktree 构建，再复制对应 ZIP 和 .sha256 到当前仓库的同名 dist 子目录，避免切换正在开发的工作区。

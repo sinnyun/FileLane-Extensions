@@ -37,13 +37,13 @@
     {
       "id": "io.filelane.extensions.text-lens",
       "name": "文本分析与 JSON 检查",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "platform": "windows-x86_64",
-      "sha256": "19e61178be0d160a70256b504273bc591623dafd4fb189161be6cd723b92123e",
-      "sizeBytes": 231951,
-      "url": "dist/text-lens/io.filelane.extensions.text-lens-1.0.0-windows-x86_64.zip",
-      "tag": "text-lens-v1.0.0",
-      "asset": "io.filelane.extensions.text-lens-1.0.0-windows-x86_64.zip"
+      "sha256": "de89d935312a242018a59424d0c829ddcd08f4be1190a398c5943d2c55caacc3",
+      "sizeBytes": 233650,
+      "url": "dist/text-lens/io.filelane.extensions.text-lens-1.1.0-windows-x86_64.zip",
+      "tag": "text-lens-v1.1.0",
+      "asset": "io.filelane.extensions.text-lens-1.1.0-windows-x86_64.zip"
     },
     {
       "id": "io.filelane.extensions.waveform",
