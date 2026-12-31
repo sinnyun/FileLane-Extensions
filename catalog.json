@@ -26,13 +26,13 @@
     {
       "id": "io.filelane.extensions.svg",
       "name": "SVG 矢量渲染",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "platform": "windows-x86_64",
-      "sha256": "3f01e35c447a577e5ca0840f9141612d51afb7f1b79025c09a972bd66837398c",
-      "sizeBytes": 1385743,
-      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/svg-renderer-v1.0.0/io.filelane.extensions.svg-1.0.0-windows-x86_64.zip",
-      "tag": "svg-renderer-v1.0.0",
-      "asset": "io.filelane.extensions.svg-1.0.0-windows-x86_64.zip"
+      "sha256": "dc0cf80389a029fefcd56711ef9e6a1f787a511794b299ec961033251c46c3b6",
+      "sizeBytes": 1420995,
+      "url": "https://github.com/sinnyun/FileLane-Extensions/releases/download/svg-renderer-v1.0.1/io.filelane.extensions.svg-1.0.1-windows-x86_64.zip",
+      "tag": "svg-renderer-v1.0.1",
+      "asset": "io.filelane.extensions.svg-1.0.1-windows-x86_64.zip"
     },
     {
       "id": "io.filelane.extensions.text-lens",
