@@ -105,6 +105,15 @@ jobs:
             if (!$vs) { throw 'MSVC x64 build tools not available' }
             $devshell = Join-Path $vs 'Common7\Tools\Launch-VsDevShell.ps1'
             & $devshell -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+            # Bindgen's clang-sys otherwise may discover VS-bundled Clang19
+            # while libclang20 is selected, mixing incompatible resource headers.
+            $env:CLANG_PATH = Join-Path $llvm 'clang.exe'
+            $env:PATH = "$llvm;$env:PATH"
+            $resource = (& $env:CLANG_PATH --print-resource-dir).Trim().Replace('\','/')
+            if (!(Test-Path (Join-Path $resource 'include\mmintrin.h'))) { throw 'Matching LLVM resource headers unavailable' }
+            $env:BINDGEN_EXTRA_CLANG_ARGS = "-resource-dir '$resource'"
+            python scripts/check_clang_pair.py
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
             if (!(Get-Command ninja -ErrorAction SilentlyContinue)) { throw 'Ninja unavailable on the Windows build image' }
             if (!(Get-Command cl -ErrorAction SilentlyContinue)) { throw 'MSVC developer environment not initialized' }
             $env:CMAKE_GENERATOR = 'Ninja'
